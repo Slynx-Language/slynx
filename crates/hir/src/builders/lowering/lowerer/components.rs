@@ -311,7 +311,9 @@ impl<'a> ASTLowerer<'a> {
             let mut property_index = 0;
             for member in &component.members {
                 match &member.kind {
-                    ComponentMemberKind::Input { name, ty, callbacks, .. } => {
+                    ComponentMemberKind::Input {
+                        name, callbacks, ..
+                    } => {
                         let ty = match members.get(name) {
                             Some(MemberInfo::Value(ty)) => *ty,
                             _ => unreachable!("input type collected in first pass"),

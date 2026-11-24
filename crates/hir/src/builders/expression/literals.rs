@@ -8,7 +8,6 @@ use slynx_parser::{ASTExpression, TypeContext};
 use crate::{
     HIRError, HirExpression, HirExpressionKind, Owned, Result, SymbolPointer,
     builders::HirQueueBuilder,
-    error::NotMutableReason,
     helpers::IntegerTypeInfo,
     term::{PrimitiveType, Term, TermId, TermNode},
 };
