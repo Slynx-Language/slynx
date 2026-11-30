@@ -545,6 +545,20 @@ impl<'a> Formatter<'a> {
                 let name = view.get_name();
                 format!("{name}({args})")
             }
+            Opcode::FuncRef(func) => {
+                let view = self.ir.get_view(*func);
+                let name = view.get_name();
+                format!("&{name}")
+            }
+            Opcode::CallIndirect => {
+                let callee = self.fmt_value(instr.operands[0]);
+                let args = self.fmt_operands(&instr.operands[1..]);
+                if args.is_empty() {
+                    format!("call {callee}")
+                } else {
+                    format!("call {callee}({args})")
+                }
+            }
             Opcode::Allocate => {
                 format!(
                     "allocate {};",
