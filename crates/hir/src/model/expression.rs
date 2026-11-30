@@ -540,6 +540,7 @@ pub enum HirExpressionKind {
         /// to a concrete type during monomorphization.
         generics: Vec<TermId>,
     },
+    FunctionRef(DeclarationId<HirFunctionDeclaration>),
 
     /// An enum variant construction expression.
     ///

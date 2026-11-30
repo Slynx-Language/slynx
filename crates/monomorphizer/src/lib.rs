@@ -844,6 +844,9 @@ impl Monomorphizer {
                 args: self.build_expressions(hir, args, subst, site)?,
                 callbacks: callbacks.clone(),
             },
+            HirExpressionKind::FunctionRef(f) => {
+                HirExpressionKind::FunctionRef(*f)
+            }
             HirExpressionKind::FunctionCall {
                 name,
                 args,
