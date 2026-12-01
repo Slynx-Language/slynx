@@ -52,6 +52,19 @@ impl FunctionCallDescriptor<'_> {
 }
 
 impl ExpressionBuilder {
+    pub(super) fn build_function_ref(
+        &mut self,
+        queue: &HirQueueBuilder<'_>,
+        f: DeclarationId<HirFunctionDeclaration>,
+    ) -> PoolId<HirExpression> {
+        let fty = queue.hir.view(f).ty().data;
+        let expr = HirExpression {
+            ty: Owned::new(f.owner, fty),
+            kind: HirExpressionKind::FunctionRef(f),
+        };
+        queue.hir.store.insert_expression(expr)
+    }
+
     /// Builds the explicit (non-receiver) arguments of an already-resolved
     /// method call. Returns the argument list and the method return type.
     pub(super) fn build_resolved_method_arguments(
