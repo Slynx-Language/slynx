@@ -43,6 +43,7 @@ pub enum NotMutableReason {
 pub enum MissingFeature {
     ComplexTypeForBounds,
     GenericInterfaces,
+    AssociatedValues,
 }
 
 #[derive(Debug, Clone)]
@@ -707,7 +708,11 @@ impl HIRError {
     }
 
     pub fn cyclic_reactive_dependency(file: FileId, component: SymbolPointer, span: Span) -> Self {
-        Self::new(file, HIRErrorKind::CyclicReactiveDependency { component }, span)
+        Self::new(
+            file,
+            HIRErrorKind::CyclicReactiveDependency { component },
+            span,
+        )
     }
 
     /// Creates a [`HIRErrorKind::GenericArityMismatch`] error.
@@ -943,7 +948,11 @@ impl std::fmt::Display for HIRError {
                 write!(f, "cyclic component body resolution")
             }
             HIRErrorKind::CyclicReactiveDependency { component } => {
-                write!(f, "cyclic reactive dependency in component '{:?}'", component)
+                write!(
+                    f,
+                    "cyclic reactive dependency in component '{:?}'",
+                    component
+                )
             }
             HIRErrorKind::GenericArityMismatch {
                 func,

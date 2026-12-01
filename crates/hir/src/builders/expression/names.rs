@@ -1,5 +1,4 @@
 use common::{Span, Spanned};
-use module_loader::FileId;
 
 use crate::{
     DeclarationId, HIRError, HirExpression, HirExpressionKind, HirFunctionDeclaration,
