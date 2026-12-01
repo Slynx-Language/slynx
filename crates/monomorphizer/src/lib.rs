@@ -48,8 +48,8 @@ use module_loader::FileId;
 use slynx_hir::{
     ComponentChildExpression, ComponentMemberDeclaration, DeclarationId, DeclarationsPool,
     DescriptorId, HIRError, HirComponentExpression, HirExpression, HirExpressionKind,
-    HirFunctionDeclaration, HirStatement, PropertyExpression, Result, SlynxHir, SymbolPointer,
-    TypeDeclaration, VariableId,
+    HirFunctionDeclaration, HirObjectDeclaration, HirStatement, PropertyExpression, Result,
+    SlynxHir, SymbolPointer, TypeDeclaration, VariableId, Visible,
     id::AnyDeclarationId,
     term::{Term, TermId, TermNode},
 };
@@ -121,6 +121,7 @@ pub struct Monomorphizer {
     /// later identifiers resolve to the concrete type instead of a leftover
     /// `GenericParam`.
     variable_types: Vec<HashMap<VariableId, TrackedVariable>>,
+    component_type_remap: HashMap<TermId, TermId>,
 }
 
 impl Monomorphizer {
@@ -140,6 +141,7 @@ impl Monomorphizer {
             in_progress: HashSet::new(),
             dead_code: HashSet::new(),
             variable_types: Vec::new(),
+            component_type_remap: HashMap::new(),
         };
         monomorphizer.run(hir)?;
         Ok(monomorphizer.dead_code)
@@ -156,7 +158,7 @@ impl Monomorphizer {
     /// * `hir` — the finished HIR to monomorphize. Bodies, signatures, and
     ///   specializations are written in place through the store's interior
     ///   mutability, so a shared borrow suffices here.
-    fn run(&mut self, hir: &SlynxHir) -> Result<()> {
+    fn run(&mut self, hir: &mut SlynxHir) -> Result<()> {
         self.assert_no_generic_non_functions(hir)?;
 
         let files: Vec<FileId> = hir.store.files.iter().map(|file| *file.key()).collect();
@@ -260,7 +262,44 @@ impl Monomorphizer {
                         .components
                         .get_mut(local_id)
                         .ty = new_ty;
+                    self.component_type_remap.insert(old_ty, new_ty);
                 }
+            }
+
+            let object_ids: Vec<PoolId<HirObjectDeclaration>> = {
+                let file = hir.get_file(*owner);
+                file.declarations
+                    .declarations
+                    .objects
+                    .iter()
+                    .with_ids()
+                    .filter(|(_, declaration)| declaration.generics.is_empty())
+                    .map(|(id, _)| id)
+                    .collect()
+            };
+            for local_id in object_ids {
+                let old_ty = hir.get_file(*owner).declarations.declarations.objects[local_id].ty;
+                if contains_resolvable_reference(hir, old_ty) {
+                    let new_ty =
+                        self.resolve_expression_type(hir, old_ty, Span::default(), *owner)?;
+                    hir.get_file_mut(*owner)
+                        .declarations
+                        .declarations
+                        .objects
+                        .get_mut(local_id)
+                        .ty = new_ty;
+                }
+            }
+        }
+
+        // Rewrite component expressions whose component type was rebuilt
+        // during signature resolution, so they point at the new type term.
+        let remap = std::mem::take(&mut self.component_type_remap);
+        for idx in 0..hir.store.component_expressions.iter().count() {
+            let id = PoolId::new(idx as u32);
+            let old_name = hir.store.component_expressions.get(id).name;
+            if let Some(new_name) = remap.get(&old_name) {
+                hir.store.component_expressions.get_mut(id).name = *new_name;
             }
         }
 
@@ -546,6 +585,28 @@ impl Monomorphizer {
                     .map(|field| self.resolve_expression_type(hir, *field, span, site))
                     .collect::<Result<Vec<_>>>()?;
                 Ok(hir.types.create_tuple_type(fields))
+            }
+            TermNode::Data(DescriptorId::Struct(_)) => {
+                let struct_view = hir
+                    .view(ty)
+                    .nominal()
+                    .is_struct()
+                    .expect("Expected struct type");
+                let name = struct_view.name();
+                let owner = hir.types.get_struct_owner(struct_view.data());
+                let fields = struct_view
+                    .fields()
+                    .iter()
+                    .map(|field| {
+                        let new_ty = self.resolve_expression_type(hir, field.data.ty, span, site)?;
+                        Ok(Visible::new(
+                            field.visibility,
+                            owner,
+                            (field.data.name, new_ty),
+                        ))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                Ok(hir.types.create_struct_type(owner, name, fields))
             }
             TermNode::Data(DescriptorId::Component(_)) => {
                 self.rebuild_component_type(hir, ty, &Substitution::empty(), span, site)
