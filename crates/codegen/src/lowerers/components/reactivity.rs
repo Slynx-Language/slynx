@@ -1,16 +1,16 @@
 use std::collections::HashMap;
 
-use common::{Span, Spanned, pool::PoolId};
+use common::{pool::PoolId, Span, Spanned};
 use petgraph::visit::EdgeRef;
 use slynx_hir::{
-    ComponentMemberDeclaration, DeclarationId, FileId, HirComponentDeclaration, HirExpression,
-    HirExpressionKind, VariableId,
     reactive_graph::{ChildIndex, DagNode, ReactiveGraphNodeId},
     term::TermId,
+    ComponentMemberDeclaration, DeclarationId, FileId, HirComponentDeclaration, HirExpression,
+    HirExpressionKind, VariableId,
 };
 use slynx_ir::{IRPointer, IRTypeId, SlynxIR};
 
-use crate::{CodegenError, CodegenErrorKind, LoweringState, lowerers::functions::FunctionContext};
+use crate::{lowerers::functions::FunctionContext, CodegenError, CodegenErrorKind, LoweringState};
 
 /// A fully resolved reactive binding ready to be lowered into an IR `Bind` instruction.
 ///
@@ -61,7 +61,10 @@ impl<'a> LoweringState<'a> {
     ) -> Vec<ReactiveGraphNodeId> {
         let mut triggers: Vec<ReactiveGraphNodeId> = Vec::new();
 
-        for edge in graph.graph.edges_directed(node, petgraph::Direction::Incoming) {
+        for edge in graph
+            .graph
+            .edges_directed(node, petgraph::Direction::Incoming)
+        {
             match graph.graph[edge.source()] {
                 DagNode::Property { index } | DagNode::Input { index } => triggers.push(index),
                 DagNode::View { index } => {
@@ -140,6 +143,7 @@ impl<'a> LoweringState<'a> {
             let mut expected_field_index = 0usize;
 
             for property in &component_expr.properties {
+                #[cfg(debug_assertions)]
                 debug_assert!(property.index() == expected_field_index);
                 field_mapping
                     .entry(child_index)
@@ -325,14 +329,11 @@ impl<'a> LoweringState<'a> {
     ) -> Result<IRPointer<slynx_ir::Function, 1>, CodegenError> {
         let decl = &self.hir.get_file(id.owner).declarations.components[id.term];
         let comp_name = self.hir.get_name(decl.name);
-        let comp_ir_ty =
-            self.types
-                .get_mapped_type(&decl.ty)
-                .ok_or(CodegenError::new(
-                    CodegenErrorKind::IRTypeNotRecognized(decl.ty),
-                    span,
-                    file,
-                ))?;
+        let comp_ir_ty = self.types.get_mapped_type(&decl.ty).ok_or(CodegenError::new(
+            CodegenErrorKind::IRTypeNotRecognized(decl.ty),
+            span,
+            file,
+        ))?;
         let ret_ty = self
             .types
             .get_or_create_ir_type(self.hir[expr.data].ty.term, span, ir, file)?;
@@ -347,9 +348,9 @@ impl<'a> LoweringState<'a> {
             } = prop
             {
                 let view_ty_term = self.hir[rhs.data].ty.term;
-                let view_ty =
-                    self.types
-                        .get_or_create_ir_type(view_ty_term, span, ir, file)?;
+                let view_ty = self
+                    .types
+                    .get_or_create_ir_type(view_ty_term, span, ir, file)?;
                 view_ir_types.insert(*vidx, view_ty);
             }
         }
@@ -361,6 +362,8 @@ impl<'a> LoweringState<'a> {
         let arg_values = ctx.set_function_type(vec![ptr_ty], ret_ty).to_vec();
         let self_ptr = arg_values[0];
 
+        // Bind parent properties/inputs and views into the modifier function scope
+        // so the expression can reference component state.
         for prop in props {
             match prop {
                 ComponentMemberDeclaration::Property { index, .. }
@@ -372,10 +375,10 @@ impl<'a> LoweringState<'a> {
                     }
                 }
                 ComponentMemberDeclaration::View { index: vidx, .. } => {
-                    if let Some(vf) = view_funcs.get(vidx) {
+                    if let Some(view_func) = view_funcs.get(vidx) {
                         if let Some(view_ty) = view_ir_types.get(vidx) {
                             let var_id = VariableId::component(id, *vidx as u16);
-                            let val = ctx.call(*vf, &[self_ptr], *view_ty);
+                            let val = ctx.call(*view_func, &[self_ptr], *view_ty);
                             ctx.add_variable(var_id, val);
                         }
                     }
