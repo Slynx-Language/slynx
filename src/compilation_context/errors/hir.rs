@@ -15,6 +15,12 @@ use crate::{
 impl SlynxContext {
     fn hir_error_to_string(&self, hir: &SlynxHir, err: &HIRError) -> String {
         match &err.kind {
+            HIRErrorKind::NotInferableProperty(name) => {
+                format!("Property {} could not have its type inferred. Denote the property type or use an expression whose type is known during compile time", hir.get_name(*name))
+            }
+            HIRErrorKind::ViewWithoutDependencies(viewname) => {
+                format!("View '{}' value does not depend on anything. It should depend on at least one property or input", hir.get_name(*viewname))
+            }
             HIRErrorKind::IntegerOutOfBounds { value, numeric, min, max } => {
                 format!("Number {value} is out of bounds for integer type '{}'. Write it in bounds of {min} to {max}", hir.view(*numeric).pretty_name())
             }
@@ -260,6 +266,9 @@ impl SlynxContext {
             HIRErrorKind::CyclicComponentBody { component: _ } => {
                 "cyclic component body resolution".to_string()
             }
+            HIRErrorKind::CyclicReactiveDependency { component } => {
+                format!("cyclic reactive dependency in component '{}'", hir.get_name(*component))
+            }
             HIRErrorKind::GenericArityMismatch {
                 func,
                 declared,
@@ -404,6 +413,9 @@ impl SlynxContext {
                     "Cannot borrow variable '{}' as mutable because it is immutable",
                     hir.get_variable_name(*variable)
                 )
+            }
+            OwnershipErrorKind::ImmutableComponentProperty => {
+                "Cannot mutate an input or view component property".to_string()
             }
         };
 

@@ -19,6 +19,8 @@ pub enum Opcode {
 
     /// A reference to a value. The first operand is the value being referenced. It should always be a variable
     Ref,
+    /// A reference to a function. Produces a pointer to the function.
+    FuncRef(IRPointer<Function, 1>),
     /// Dereferences a value. The first operand is the value being dereferenced.
     Deref,
     /// Dereferences a value and writes to it. The first operand is the value being dereferenced, and the second operand is the value to write.
@@ -124,12 +126,25 @@ pub enum Opcode {
     /// Call a function.  Operands are the call arguments.
     Call(IRPointer<Function, 1>),
 
+    /// Call a function through a pointer value.  Operands are `[callee, arg0, arg1, ...]`.
+    CallIndirect,
+
     /// A "raw value" wrapper.  The sole operand is a [`Value`] that
     /// holds the raw bits.
     RawValue,
 
     /// Call a style initializer function on a component.
     InitCall(IRPointer<Function, 1>),
+
+    /// Reactive bind: when `source` changes, update the given child field,
+    /// optionally applying `modifier`.
+    Bind {
+        source: u16,
+        child: u16,
+        field: u16,
+        modifier: Option<IRPointer<Function, 1>>,
+        callbacks: Vec<IRPointer<Function, 1>>,
+    },
 
     Global(IRPointer<GlobalValue, 1>),
     GlobalExtern(SymbolPointer),
@@ -170,7 +185,7 @@ pub struct Instruction {
 
 impl Opcode {
     pub fn is_ui(&self) -> bool {
-        matches!(self, Opcode::InitCall(_))
+        matches!(self, Opcode::InitCall(_) | Opcode::Bind { .. })
     }
     ///Checks if the Opcode executes something and so cannot be discarted directly
     pub fn is_impure(&self) -> bool {
@@ -183,7 +198,9 @@ impl Opcode {
                 | Opcode::DynSetField(_)
                 | Opcode::DynMethodCall(_)
                 | Opcode::Call(_)
+                | Opcode::CallIndirect
                 | Opcode::InitCall(_)
+                | Opcode::Bind { .. }
                 | Opcode::Br(_)
                 | Opcode::Cbr { .. }
                 | Opcode::Ret
@@ -197,6 +214,7 @@ impl Opcode {
                 | Opcode::BlockParam(_)
                 | Opcode::RawValue
                 | Opcode::Ref
+                | Opcode::FuncRef(_)
         )
     }
 }

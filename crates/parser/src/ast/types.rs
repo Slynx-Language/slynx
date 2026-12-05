@@ -22,6 +22,10 @@ pub enum Type {
     Vector(DedupPoolId<Type>),
     Reference(DedupPoolId<Type>),
     MutableReference(DedupPoolId<Type>),
+    Func {
+        arguments: Vec<DedupPoolId<Type>>,
+        ret: DedupPoolId<Type>,
+    },
 }
 
 ///Renders a [`Type`] back to a human-readable name using the shared interning
@@ -62,6 +66,15 @@ pub fn type_name(
             "[]{}",
             symbols.get_name(type_name(types, symbols, expressions, *inner))
         )),
+        Type::Func { arguments, ret } => {
+            let arguments: String = arguments
+                .iter()
+                .map(|arg| symbols.get_name(type_name(types, symbols, expressions, *arg)))
+                .collect::<Vec<_>>()
+                .join(",");
+            let ret = symbols.get_name(type_name(types, symbols, expressions, *ret));
+            symbols.intern(&format!("func ({arguments})->{ret}"))
+        }
     }
 }
 

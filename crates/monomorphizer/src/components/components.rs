@@ -66,7 +66,7 @@ impl Monomorphizer {
         } else {
             return Err(HIRError::not_a_component(site, ty, span));
         };
-        let name = hir.intern_name(comp_view.name());
+        let name = hir.intern_name(hir.get_name(comp_view.name()));
 
         let Some(template) = self.find_declaration_by_name::<HirComponentDeclaration>(hir, name)
         else {
@@ -127,7 +127,9 @@ impl Monomorphizer {
                             })
                     };
 
-                    Ok(DeclarationId::new(owner, specialized_local))
+                    let specialized = DeclarationId::new(owner, specialized_local);
+                    monomorphizer.monomorphize_component_graph(hir, template, specialized);
+                    Ok(specialized)
                 },
             },
             site,
@@ -209,7 +211,7 @@ impl Monomorphizer {
                     span,
                     site,
                 )?;
-                Ok((prop.name, new_ty))
+                Ok(prop.with_ty(new_ty))
             })
             .collect::<Result<Vec<_>>>()?;
 
@@ -256,6 +258,36 @@ impl Monomorphizer {
         members
             .iter()
             .map(|member| match member {
+                ComponentMemberDeclaration::Input {
+                    name,
+                    index,
+                    callbacks,
+                    span,
+                } => {
+                    Ok(ComponentMemberDeclaration::Input {
+                        name: *name,
+                        index: *index,
+                        callbacks: callbacks.clone(),
+                        span: *span,
+                    })
+                }
+
+                ComponentMemberDeclaration::View {
+                    name,
+                    rhs,
+                    modifier,
+                    index,
+                    span,
+                } => {
+                    let rhs = self.build_expression(hir, *rhs, subst, site)?;
+                    Ok(ComponentMemberDeclaration::View {
+                        name: *name,
+                        rhs,
+                        modifier: *modifier,
+                        index: *index,
+                        span: *span,
+                    })
+                }
                 ComponentMemberDeclaration::Property {
                     name,
                     modifier,

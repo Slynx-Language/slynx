@@ -43,6 +43,7 @@ pub enum NotMutableReason {
 pub enum MissingFeature {
     ComplexTypeForBounds,
     GenericInterfaces,
+    AssociatedValues,
 }
 
 #[derive(Debug, Clone)]
@@ -55,6 +56,10 @@ pub enum ExpectedTypeUsage {
 /// All possible error kinds that can occur during HIR generation.
 #[derive(Debug)]
 pub enum HIRErrorKind {
+    NotInferableProperty(SymbolPointer),
+
+    ViewWithoutDependencies(SymbolPointer),
+
     IntegerOutOfBounds {
         value: i64,
         numeric: TermId,
@@ -257,6 +262,11 @@ pub enum HIRErrorKind {
         /// The component whose body caused the cycle.
         component: ComponentId,
     },
+    /// A reactive dependency graph for a component contains a cycle.
+    CyclicReactiveDependency {
+        /// The component whose reactive graph contains the cycle.
+        component: SymbolPointer,
+    },
     /// A generic function was called with the wrong number of explicit type
     /// arguments (e.g. `compare<int>(a, b)` on a `func compare<T, U>`).
     GenericArityMismatch {
@@ -337,6 +347,13 @@ impl HIRError {
             span,
             backtrace: Backtrace::capture(),
         }
+    }
+
+    pub fn property_not_inferable(requester: FileId, name: SymbolPointer, span: Span) -> Self {
+        Self::new(requester, HIRErrorKind::NotInferableProperty(name), span)
+    }
+    pub fn view_missing_dependencies(file: FileId, name: SymbolPointer, span: Span) -> Self {
+        Self::new(file, HIRErrorKind::ViewWithoutDependencies(name), span)
     }
 
     pub fn integer_out_of_bounds(
@@ -690,6 +707,14 @@ impl HIRError {
         Self::new(file, HIRErrorKind::CyclicComponentBody { component }, span)
     }
 
+    pub fn cyclic_reactive_dependency(file: FileId, component: SymbolPointer, span: Span) -> Self {
+        Self::new(
+            file,
+            HIRErrorKind::CyclicReactiveDependency { component },
+            span,
+        )
+    }
+
     /// Creates a [`HIRErrorKind::GenericArityMismatch`] error.
     pub fn generic_arity_mismatch(
         file: FileId,
@@ -751,6 +776,9 @@ impl HIRError {
 impl std::fmt::Display for HIRError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self.kind {
+            HIRErrorKind::NotInferableProperty(_) => {
+                write!(f, "Property could not have its type inferred")
+            }
             HIRErrorKind::IntegerOutOfBounds { .. } => {
                 write!(f, "Integer out of bounds")
             }
@@ -811,6 +839,13 @@ impl std::fmt::Display for HIRError {
                 f,
                 "The right-hand side of a `matches` expression must be a variant name (`Foo`) or a variant call (`Foo(...)`)"
             ),
+            HIRErrorKind::ViewWithoutDependencies(name) => {
+                write!(
+                    f,
+                    "View '{:?}' must depend on at least one input or property",
+                    name
+                )
+            }
             HIRErrorKind::VariantNotRecognized(_) => {
                 write!(f, "No reachable enum declares a variant with this name")
             }
@@ -911,6 +946,13 @@ impl std::fmt::Display for HIRError {
             }
             HIRErrorKind::CyclicComponentBody { component: _ } => {
                 write!(f, "cyclic component body resolution")
+            }
+            HIRErrorKind::CyclicReactiveDependency { component } => {
+                write!(
+                    f,
+                    "cyclic reactive dependency in component '{:?}'",
+                    component
+                )
             }
             HIRErrorKind::GenericArityMismatch {
                 func,

@@ -9,11 +9,11 @@ use common::{
 };
 use either::Either;
 use module_loader::FileId;
-use slynx_parser::{ASTExpression, TypeContext};
+use slynx_parser::{ASTExpression, Type, TypeContext};
 
 use crate::{
-    HIRError, HirExpression, HirExpressionKind, HirStatement, Owned, Result, SymbolPointer,
-    VariableId,
+    ComponentPropertyKind, HIRError, HirExpression, HirExpressionKind, HirStatement, Owned, Result,
+    SymbolPointer, VariableId,
     builders::{
         HirQueueBuilder,
         expression::{
@@ -117,6 +117,40 @@ impl ExpressionBuilder {
         }
     }
 
+    ///Tries to get the self type of this expression builder. Returns none if this builder has no self type
+    pub fn self_type(
+        &self,
+        queue: &HirQueueBuilder,
+        ast_type: Spanned<DedupPoolId<Type>>,
+        context: &TypeContext,
+    ) -> Option<Result<Owned<TermId>>> {
+        if let Some(t) = self.self_type {
+            Some(
+                queue
+                    .lowerer
+                    .lower_type_with_self(queue, self.file(), ast_type, context, t),
+            )
+        } else {
+            None
+        }
+    }
+
+    ///Tries to get the self_type from the current builder. If it doesn't exist, simply lowers the given `ast_type`.
+    pub fn self_type_or_lower(
+        &self,
+        queue: &HirQueueBuilder,
+        ast_type: Spanned<DedupPoolId<Type>>,
+        context: &TypeContext,
+    ) -> Result<Owned<TermId>> {
+        if let Some(t) = self.self_type(queue, ast_type, context) {
+            t
+        } else {
+            queue
+                .lowerer
+                .lower_type(queue, self.file(), ast_type, context)
+        }
+    }
+
     pub fn file(&self) -> FileId {
         match self.target {
             OwnerId::Component(c) => c.owner,
@@ -200,8 +234,22 @@ impl ExpressionBuilder {
             {
                 Ok(())
             }
-            HirExpressionKind::FieldAccess { expr, .. } => {
+            HirExpressionKind::ChildAccess { expr, .. } => {
                 self.is_expression_able_to_write(queue, expr)
+            }
+            HirExpressionKind::FieldAccess {
+                expr: parent_expr,
+                field_index,
+                ..
+            } => {
+                let parent_ty = queue.hir[parent_expr.data].ty.term;
+                if let Some(component) = queue.hir.view(parent_ty).nominal().is_component()
+                    && let Some(ComponentPropertyKind::View | ComponentPropertyKind::Input) =
+                        component.property_kind(field_index)
+                {
+                    return Err(HIRError::invalid_expr_write(self.file(), expr.span));
+                }
+                self.is_expression_able_to_write(queue, parent_expr)
             }
             HirExpressionKind::Deref(inner)
                 if queue

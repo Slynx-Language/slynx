@@ -15,10 +15,6 @@ use crate::{
     id::OwnerId,
 };
 
-pub struct ComponentBuildResult {
-    pub(crate) decls: Vec<ComponentMemberDeclaration>,
-}
-
 pub struct ComponentBuilder {
     target: DeclarationId<HirComponentDeclaration>,
     builder: ExpressionBuilder,
@@ -36,7 +32,6 @@ impl<'a> HirQueueBuilder<'a> {
         queue: &crate::builders::HirQueueBuilder,
         component_decl: &slynx_parser::ComponentDeclaration,
     ) -> Result<Vec<ComponentMemberDeclaration>> {
-        // Already resolved? (scoped to drop dashmap Ref before body resolution)
         {
             let comp_ref = self.hir.get_component(id);
             let comp = comp_ref.value();
@@ -45,7 +40,6 @@ impl<'a> HirQueueBuilder<'a> {
             }
         }
 
-        // Mark body as in-progress (simple cycle guard — body never demands body of another)
         if !queue.bodies_in_progress.insert(id) {
             return Err(HIRError::cyclic_component_body(
                 id.owner,
@@ -57,7 +51,7 @@ impl<'a> HirQueueBuilder<'a> {
         let result = ComponentBuilder::new(id).resolve_body(queue, component_decl);
 
         queue.bodies_in_progress.remove(&id);
-        result.map(|r| r.decls)
+        result
     }
 
     pub(crate) fn enqueue_component(
@@ -128,7 +122,7 @@ impl ComponentBuilder {
         mut self,
         queue: &HirQueueBuilder,
         component: &ComponentDeclaration,
-    ) -> Result<ComponentBuildResult> {
+    ) -> Result<Vec<ComponentMemberDeclaration>> {
         let mut decls = Vec::new();
         let component_term = queue.hir.get_component(self.target).value().ty;
         let raw_type = queue.hir.view(component_term);
@@ -140,10 +134,52 @@ impl ComponentBuilder {
         let context = TypeContext::new(&component.generics.type_params);
         for member in &component.members {
             match &member.kind {
+                ComponentMemberKind::Input { name, ty, .. } => {
+                    decls.push(ComponentMemberDeclaration::Input {
+                        name: *name,
+                        index: prop_index,
+                        callbacks: queue
+                            .hir
+                            .types
+                            .callbacks
+                            .property_callbacks_of(component_term, prop_index),
+                        span: member.span,
+                    });
+                    let ty = queue
+                        .lowerer
+                        .lower_type(queue, self.builder.file(), *ty, &context)?;
+                    self.builder.create_variable(*name, false, ty.term);
+                    prop_index += 1;
+                }
+                ComponentMemberKind::View {
+                    modifier,
+                    name,
+                    rhs,
+                } => {
+                    let rhs = self.builder.build_expression(
+                        queue,
+                        ExpressionDescriptor {
+                            target: *rhs,
+                            expected: None,
+                            context: &context,
+                        },
+                    )?;
+                    decls.push(ComponentMemberDeclaration::View {
+                        name: *name,
+                        rhs,
+                        modifier: *modifier,
+                        index: prop_index,
+                        span: member.span,
+                    });
+                    self.builder
+                        .create_variable(*name, false, queue.hir.view(rhs.data).ty().term);
+                    prop_index += 1;
+                }
                 ComponentMemberKind::Property {
                     name,
                     modifier,
                     rhs,
+                    ty,
                     ..
                 } => {
                     let rhs = if let Some(rhs) = rhs {
@@ -163,6 +199,25 @@ impl ComponentBuilder {
                     } else {
                         None
                     };
+                    {
+                        if let Some(ty) = rhs.map(|expr| queue.hir.view(expr.data).ty().term) {
+                            self.builder.create_variable(*name, true, ty);
+                        } else if let Some(ty) = ty {
+                            let ty = queue.lowerer.lower_type(
+                                queue,
+                                self.builder.file(),
+                                *ty,
+                                &context,
+                            )?;
+                            self.builder.create_variable(*name, true, ty.term);
+                        } else {
+                            return Err(HIRError::property_not_inferable(
+                                self.builder.file(),
+                                *name,
+                                member.span,
+                            ));
+                        }
+                    }
                     decls.push(ComponentMemberDeclaration::Property {
                         name: *name,
                         modifier: *modifier,
@@ -203,6 +258,6 @@ impl ComponentBuilder {
                 }
             }
         }
-        Ok(ComponentBuildResult { decls })
+        Ok(decls)
     }
 }
