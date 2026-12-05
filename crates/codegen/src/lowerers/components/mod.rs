@@ -8,7 +8,8 @@ use slynx_hir::{
     SymbolPointer, VariableId, term::TermId,
 };
 use slynx_ir::{
-    ComponentBuilder, ComponentValueBuilder, IRPointer, IRType, IRTypeId, SlynxIR, Value,
+    ComponentBind, ComponentBuilder, ComponentValueBuilder, IRPointer, IRType, IRTypeId, SlynxIR,
+    Value,
 };
 
 use crate::{
@@ -58,17 +59,14 @@ impl<'a> LoweringState<'a> {
                         let field_values: Vec<Value> = fields
                             .iter()
                             .map(|field| {
-                                if let Some(map) = member_values {
-                                    if let HirExpressionKind::Identifier(var) =
+                                if let Some(map) = member_values
+                                    && let HirExpressionKind::Identifier(var) =
                                         &self.hir[field.data].kind
-                                    {
-                                        if var.is_component() {
-                                            return map.get(var).copied().unwrap_or_else(|| {
-                                                self.lower_expression(*field, ctx)
-                                                    .unwrap_or(Value::VOID)
-                                            });
-                                        }
-                                    }
+                                    && var.is_component()
+                                {
+                                    return map.get(var).copied().unwrap_or_else(|| {
+                                        self.lower_expression(*field, ctx).unwrap_or(Value::VOID)
+                                    });
                                 }
                                 self.lower_expression(*field, ctx).unwrap_or(Value::VOID)
                             })
@@ -209,13 +207,13 @@ impl<'a> LoweringState<'a> {
         let mut builder = ComponentBuilder::new(ptr, ir);
 
         for bind in prepared_binds {
-            builder.add_bind(
-                bind.source_prop_ir_index,
-                bind.child_index,
-                bind.child_field_ir_index,
-                bind.modifier,
-                bind.callbacks,
-            );
+            builder.add_bind(ComponentBind {
+                source_field: bind.source_prop_ir_index,
+                target_child: bind.child_index,
+                target_field: bind.child_field_ir_index,
+                modifier: bind.modifier,
+                callbacks: bind.callbacks,
+            });
         }
 
         builder.generate();
@@ -358,12 +356,12 @@ impl<'a> LoweringState<'a> {
                         }
                     }
                     ComponentMemberDeclaration::View { index: vidx, .. } => {
-                        if *vidx != *view_index {
-                            if let Some((vf, vty)) = ptrs.get(vidx) {
-                                let var_id = VariableId::component(id, *vidx as u16);
-                                let val = ctx.call(*vf, &[self_ptr], *vty);
-                                ctx.add_variable(var_id, val);
-                            }
+                        if *vidx != *view_index
+                            && let Some((vf, vty)) = ptrs.get(vidx)
+                        {
+                            let var_id = VariableId::component(id, *vidx as u16);
+                            let val = ctx.call(*vf, &[self_ptr], *vty);
+                            ctx.add_variable(var_id, val);
                         }
                     }
                     _ => {}

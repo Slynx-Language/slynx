@@ -51,7 +51,7 @@ use std::hash::Hash;
 
 use crate::{SymbolPointer, Visible, term::TermId};
 
-use common::{VisibilityModifier, pool::DedupPoolId};
+use common::pool::DedupPoolId;
 use module_loader::FileId;
 use smallvec::SmallVec;
 

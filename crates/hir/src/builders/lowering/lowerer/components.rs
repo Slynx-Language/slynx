@@ -232,10 +232,10 @@ impl<'q, 'a, 'm> ViewInferCtx<'q, 'a, 'm> {
             if let Some(prop) = component.props().iter().find(|p| p.data.name == field_name) {
                 return Ok(prop.data.ty);
             }
-        } else if let Some(strukt) = view.is_struct() {
-            if let Some(field) = strukt.fields().iter().find(|f| f.data.name == field_name) {
-                return Ok(field.data.ty);
-            }
+        } else if let Some(strukt) = view.is_struct()
+            && let Some(field) = strukt.fields().iter().find(|f| f.data.name == field_name)
+        {
+            return Ok(field.data.ty);
         }
         Err(HIRError::couldnt_infer(self.requester, span))
     }
@@ -400,10 +400,8 @@ impl<'a> ASTLowerer<'a> {
                         let ty = match members.get(name) {
                             Some(MemberInfo::Child(ty)) => *ty,
                             _ => {
-                                let ty = self
-                                    .lower_type(queue, requester, c.data.name, &context)?
-                                    .term;
-                                ty
+                                self.lower_type(queue, requester, c.data.name, &context)?
+                                    .term
                             }
                         };
                         if queue.hir.view(ty).nominal().is_component().is_some() {

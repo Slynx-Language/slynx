@@ -142,20 +142,19 @@ impl OwnershipAnalysis {
                 ..
             } => {
                 let parent_ty = hir[parent.data].ty.term;
-                if let Some(component) = hir.view(parent_ty).nominal().is_component() {
-                    if let Some(kind) = component.property_kind(*field_index) {
-                        if matches!(
-                            kind,
-                            ComponentPropertyKind::Input | ComponentPropertyKind::View
-                        ) {
-                            self.errors.push(OwnershipError::new(
-                                OwnershipErrorKind::ImmutableComponentProperty,
-                                expr.span,
-                                file,
-                            ));
-                            return;
-                        }
-                    }
+                if let Some(component) = hir.view(parent_ty).nominal().is_component()
+                    && let Some(kind) = component.property_kind(*field_index)
+                    && matches!(
+                        kind,
+                        ComponentPropertyKind::Input | ComponentPropertyKind::View
+                    )
+                {
+                    self.errors.push(OwnershipError::new(
+                        OwnershipErrorKind::ImmutableComponentProperty,
+                        expr.span,
+                        file,
+                    ));
+                    return;
                 }
                 self.analyze_expression_as_place(file, hir, parent, state);
             }
@@ -420,13 +419,13 @@ fn is_immutable_component_property(
             ..
         } => {
             let parent_ty = hir[parent.data].ty.term;
-            if let Some(component) = hir.view(parent_ty).nominal().is_component() {
-                if let Some(kind) = component.property_kind(*field_index) {
-                    return matches!(
-                        kind,
-                        ComponentPropertyKind::Input | ComponentPropertyKind::View
-                    );
-                }
+            if let Some(component) = hir.view(parent_ty).nominal().is_component()
+                && let Some(kind) = component.property_kind(*field_index)
+            {
+                return matches!(
+                    kind,
+                    ComponentPropertyKind::Input | ComponentPropertyKind::View
+                );
             }
             false
         }

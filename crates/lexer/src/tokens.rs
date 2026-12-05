@@ -12,6 +12,7 @@ pub enum TokenKind {
     #[regex(r"[ \t\r\f\n]+", logos::skip)]
     Newline,
     // Comments (skip)
+    #[allow(clippy::duplicated_attributes)]
     #[regex(r"//[^\n]*", logos::skip, allow_greedy = true)]
     #[regex(r"/\*[^*]*\*+(?:[^/*][^*]*\*+)*/", logos::skip)]
     CommonComment,

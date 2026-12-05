@@ -41,13 +41,11 @@ impl ExpressionBuilder {
                 let comp = queue.modules.get_entry(owner).component().get(comp);
                 queue.enqueue_component(comp, owner)
             }
-            None => {
-                return Err(HIRError::component_not_found(
-                    self.file(),
-                    symbol.term,
-                    span,
-                ));
-            }
+            None => Err(HIRError::component_not_found(
+                self.file(),
+                symbol.term,
+                span,
+            )),
         }
     }
 

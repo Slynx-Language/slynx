@@ -124,15 +124,11 @@ impl ExpressionBuilder {
         ast_type: Spanned<DedupPoolId<Type>>,
         context: &TypeContext,
     ) -> Option<Result<Owned<TermId>>> {
-        if let Some(t) = self.self_type {
-            Some(
-                queue
-                    .lowerer
-                    .lower_type_with_self(queue, self.file(), ast_type, context, t),
-            )
-        } else {
-            None
-        }
+        self.self_type.map(|t| {
+            queue
+                .lowerer
+                .lower_type_with_self(queue, self.file(), ast_type, context, t)
+        })
     }
 
     ///Tries to get the self_type from the current builder. If it doesn't exist, simply lowers the given `ast_type`.

@@ -35,6 +35,13 @@ pub(crate) struct PreparedReactiveBind {
     pub callbacks: Vec<IRPointer<slynx_ir::Function, 1>>,
 }
 
+/// Identifies the target child field that a modifier function is generated for.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct BindTarget {
+    child: usize,
+    field: usize,
+}
+
 /// Precomputed details about a component's child instances, used while building
 /// reactive bindings.
 pub struct ComponentChildrenDetails {
@@ -295,11 +302,18 @@ impl<'a> LoweringState<'a> {
                 None
             } else {
                 let key = (child, field);
-                if !update_funcs.contains_key(&key) {
+                if let std::collections::hash_map::Entry::Vacant(e) = update_funcs.entry(key) {
                     let update_func = self.generate_update_function(
-                        id, props, expr, span, ir, file, view_funcs, child, field,
+                        id,
+                        props,
+                        expr,
+                        span,
+                        ir,
+                        file,
+                        view_funcs,
+                        BindTarget { child, field },
                     )?;
-                    update_funcs.insert(key, update_func);
+                    e.insert(update_func);
                 }
                 Some(update_funcs[&key])
             };
@@ -334,6 +348,7 @@ impl<'a> LoweringState<'a> {
     ///
     /// `child` and `field` are included in the name to keep modifier function names
     /// unique within a component when multiple child fields need modifiers.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn generate_update_function(
         &mut self,
         id: DeclarationId<HirComponentDeclaration>,
@@ -343,8 +358,7 @@ impl<'a> LoweringState<'a> {
         ir: &mut SlynxIR,
         file: FileId,
         view_funcs: &HashMap<usize, IRPointer<slynx_ir::Function, 1>>,
-        child: usize,
-        field: usize,
+        target: BindTarget,
     ) -> Result<IRPointer<slynx_ir::Function, 1>, CodegenError> {
         let decl = &self.hir.get_file(id.owner).declarations.components[id.term];
         let comp_name = self.hir.get_name(decl.name);
@@ -375,7 +389,10 @@ impl<'a> LoweringState<'a> {
             }
         }
 
-        let func_ptr = ir.create_function(&format!("{comp_name}_bind_c{child}_f{field}"), false);
+        let func_ptr = ir.create_function(
+            &format!("{comp_name}_bind_c{}_f{}", target.child, target.field),
+            false,
+        );
         let mut ctx = FunctionContext::new(ir.build_function(func_ptr), file);
         let entry = ctx.create_label("entry");
         ctx.block(entry)?;
@@ -395,12 +412,12 @@ impl<'a> LoweringState<'a> {
                     }
                 }
                 ComponentMemberDeclaration::View { index: vidx, .. } => {
-                    if let Some(view_func) = view_funcs.get(vidx) {
-                        if let Some(view_ty) = view_ir_types.get(vidx) {
-                            let var_id = VariableId::component(id, *vidx as u16);
-                            let val = ctx.call(*view_func, &[self_ptr], *view_ty);
-                            ctx.add_variable(var_id, val);
-                        }
+                    if let Some(view_func) = view_funcs.get(vidx)
+                        && let Some(view_ty) = view_ir_types.get(vidx)
+                    {
+                        let var_id = VariableId::component(id, *vidx as u16);
+                        let val = ctx.call(*view_func, &[self_ptr], *view_ty);
+                        ctx.add_variable(var_id, val);
                     }
                 }
                 _ => {}

@@ -49,6 +49,12 @@ impl ReactiveGraph {
     }
 }
 
+impl Default for ReactiveGraph {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl HirQueueBuilder<'_> {
     pub(crate) fn enqueue_dag(
         &self,
@@ -87,20 +93,19 @@ impl HirQueueBuilder<'_> {
                 refs.dedup();
                 let view_node = graph.node_for(DagNode::View { index: *index });
                 for source in refs {
-                    if let Some(source_node) = member_node_for(source, &*members, &mut graph) {
-                        if graph
+                    if let Some(source_node) = member_node_for(source, &members, &mut graph)
+                        && graph
                             .graph
                             .try_add_edge(source_node, view_node, ())
                             .is_err()
-                        {
-                            let component =
-                                &self.hir.get_file(decl.owner).declarations.components[decl.term];
-                            return Err(HIRError::cyclic_reactive_dependency(
-                                decl.owner,
-                                component.name,
-                                component.span,
-                            ));
-                        }
+                    {
+                        let component =
+                            &self.hir.get_file(decl.owner).declarations.components[decl.term];
+                        return Err(HIRError::cyclic_reactive_dependency(
+                            decl.owner,
+                            component.name,
+                            component.span,
+                        ));
                     }
                 }
             }
@@ -124,17 +129,16 @@ impl HirQueueBuilder<'_> {
                     refs.sort();
                     refs.dedup();
                     for source in refs {
-                        if let Some(source_node) = member_node_for(source, &*members, &mut graph) {
-                            if graph.graph.try_add_edge(source_node, target, ()).is_err() {
-                                let component =
-                                    &self.hir.get_file(decl.owner).declarations.components
-                                        [decl.term];
-                                return Err(HIRError::cyclic_reactive_dependency(
-                                    decl.owner,
-                                    component.name,
-                                    component.span,
-                                ));
-                            }
+                        if let Some(source_node) = member_node_for(source, &members, &mut graph)
+                            && graph.graph.try_add_edge(source_node, target, ()).is_err()
+                        {
+                            let component =
+                                &self.hir.get_file(decl.owner).declarations.components[decl.term];
+                            return Err(HIRError::cyclic_reactive_dependency(
+                                decl.owner,
+                                component.name,
+                                component.span,
+                            ));
                         }
                     }
                 }

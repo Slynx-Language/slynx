@@ -11,6 +11,25 @@ pub struct InitialCall {
     args: Vec<Value>,
 }
 
+/// A reactive binding emitted by a component.
+///
+/// When `source_field` on the parent component changes, the runtime computes the
+/// new value (optionally via `modifier`), writes it into `target_field` of
+/// `target_child`, then invokes `callbacks`.
+#[derive(Debug, Clone)]
+pub struct ComponentBind {
+    /// IR field index of the source property/input on the parent component.
+    pub source_field: u16,
+    /// Index of the target child component instance.
+    pub target_child: u16,
+    /// IR field index of the target property on the child component.
+    pub target_field: u16,
+    /// Optional modifier function that computes the bound value from `&Parent`.
+    pub modifier: Option<IRPointer<Function, 1>>,
+    /// Callbacks to invoke after the bound field is updated.
+    pub callbacks: Vec<IRPointer<Function, 1>>,
+}
+
 #[derive(Debug)]
 pub struct ComponentBuilder<'a> {
     component_id: IRPointer<Component, 1>,
@@ -18,13 +37,7 @@ pub struct ComponentBuilder<'a> {
     children: Vec<IRTypeId>,
     child_values: Vec<Value>,
     initial_calls: Vec<InitialCall>,
-    binds: Vec<(
-        u16,
-        u16,
-        u16,
-        Option<IRPointer<Function, 1>>,
-        Vec<IRPointer<Function, 1>>,
-    )>,
+    binds: Vec<ComponentBind>,
     preamble_start: Option<usize>,
     ir: &'a mut SlynxIR,
 }
@@ -118,15 +131,8 @@ impl<'a> ComponentBuilder<'a> {
         self.initial_calls.push(InitialCall { func_ptr: f, args });
     }
 
-    pub fn add_bind(
-        &mut self,
-        source: u16,
-        child: u16,
-        field: u16,
-        modifier: Option<IRPointer<Function, 1>>,
-        callbacks: Vec<IRPointer<Function, 1>>,
-    ) {
-        self.binds.push((source, child, field, modifier, callbacks));
+    pub fn add_bind(&mut self, bind: ComponentBind) {
+        self.binds.push(bind);
     }
 
     pub fn generate(mut self) -> IRPointer<Component, 1> {
@@ -153,14 +159,14 @@ impl<'a> ComponentBuilder<'a> {
                 self.ir.types.void_type(),
             ));
         }
-        for (source, child, field, modifier, callbacks) in self.binds {
+        for bind in self.binds {
             self.ir.instructions.push(Instruction {
                 opcode: Opcode::Bind {
-                    source,
-                    child,
-                    field,
-                    modifier,
-                    callbacks,
+                    source: bind.source_field,
+                    child: bind.target_child,
+                    field: bind.target_field,
+                    modifier: bind.modifier,
+                    callbacks: bind.callbacks,
                 },
                 operands: smallvec![],
                 value_type: self.ir.types.void_type(),
