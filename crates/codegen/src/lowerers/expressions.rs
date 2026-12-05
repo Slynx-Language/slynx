@@ -348,11 +348,13 @@ impl<'a> LoweringState<'a> {
                 .is_some_and(|kind| matches!(kind, ComponentPropertyKind::View))
             {
                 let view_funcs = self.view_functions.get(&ty).cloned().unwrap_or_default();
-                let func = *view_funcs.get(&(field_index as usize)).ok_or(CodegenError::new(
-                    CodegenErrorKind::IRTypeNotRecognized(ty),
-                    expr.span,
-                    ctx.file(),
-                ))?;
+                let func = *view_funcs
+                    .get(&(field_index as usize))
+                    .ok_or(CodegenError::new(
+                        CodegenErrorKind::IRTypeNotRecognized(ty),
+                        expr.span,
+                        ctx.file(),
+                    ))?;
                 let ret_ty = {
                     let ir = ctx.ir();
                     let func_ty = ir.get(func).ty();
@@ -391,9 +393,7 @@ impl<'a> LoweringState<'a> {
                 let fp = ctx.field_ref(base, field_index);
                 Ok(ctx.emit(Opcode::Deref, smallvec![fp], field_type))
             }
-            _ if let Some((func, ret_ty)) = view_call => {
-                Ok(ctx.call(func, &[value], ret_ty))
-            }
+            _ if let Some((func, ret_ty)) = view_call => Ok(ctx.call(func, &[value], ret_ty)),
             _ => Ok(ctx.get_field(value, field_index)),
         }
     }

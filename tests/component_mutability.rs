@@ -1,8 +1,6 @@
 mod common;
 
-use crate::common::{
-    compile_source_ok, compile_source_err_contains,
-};
+use crate::common::{compile_source_err_contains, compile_source_ok};
 
 #[test]
 fn prop_can_be_mutated_by_owner() {

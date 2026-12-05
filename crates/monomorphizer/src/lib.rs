@@ -598,7 +598,8 @@ impl Monomorphizer {
                     .fields()
                     .iter()
                     .map(|field| {
-                        let new_ty = self.resolve_expression_type(hir, field.data.ty, span, site)?;
+                        let new_ty =
+                            self.resolve_expression_type(hir, field.data.ty, span, site)?;
                         Ok(Visible::new(
                             field.visibility,
                             owner,
@@ -905,9 +906,7 @@ impl Monomorphizer {
                 args: self.build_expressions(hir, args, subst, site)?,
                 callbacks: callbacks.clone(),
             },
-            HirExpressionKind::FunctionRef(f) => {
-                HirExpressionKind::FunctionRef(*f)
-            }
+            HirExpressionKind::FunctionRef(f) => HirExpressionKind::FunctionRef(*f),
             HirExpressionKind::FunctionCall {
                 name,
                 args,

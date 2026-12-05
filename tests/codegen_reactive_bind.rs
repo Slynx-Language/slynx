@@ -21,7 +21,7 @@ func main(): Counter { Counter { count: 5 } }
         sir
     );
     assert!(
-        sir.contains("@bind %f0 |> Counter_bind -> #c1, 0;"),
+        sir.contains("@bind %f0 |> Counter_bind_c1_f0 -> #c1, 0;"),
         "missing view bind:\n{}",
         sir
     );

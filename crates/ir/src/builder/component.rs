@@ -18,7 +18,13 @@ pub struct ComponentBuilder<'a> {
     children: Vec<IRTypeId>,
     child_values: Vec<Value>,
     initial_calls: Vec<InitialCall>,
-    binds: Vec<(u16, u16, u16, Option<IRPointer<Function, 1>>, Vec<IRPointer<Function, 1>>)>,
+    binds: Vec<(
+        u16,
+        u16,
+        u16,
+        Option<IRPointer<Function, 1>>,
+        Vec<IRPointer<Function, 1>>,
+    )>,
     preamble_start: Option<usize>,
     ir: &'a mut SlynxIR,
 }

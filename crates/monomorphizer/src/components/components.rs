@@ -263,14 +263,12 @@ impl Monomorphizer {
                     index,
                     callbacks,
                     span,
-                } => {
-                    Ok(ComponentMemberDeclaration::Input {
-                        name: *name,
-                        index: *index,
-                        callbacks: callbacks.clone(),
-                        span: *span,
-                    })
-                }
+                } => Ok(ComponentMemberDeclaration::Input {
+                    name: *name,
+                    index: *index,
+                    callbacks: callbacks.clone(),
+                    span: *span,
+                }),
 
                 ComponentMemberDeclaration::View {
                     name,

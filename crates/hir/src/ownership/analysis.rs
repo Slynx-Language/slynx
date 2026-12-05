@@ -144,7 +144,10 @@ impl OwnershipAnalysis {
                 let parent_ty = hir[parent.data].ty.term;
                 if let Some(component) = hir.view(parent_ty).nominal().is_component() {
                     if let Some(kind) = component.property_kind(*field_index) {
-                        if matches!(kind, ComponentPropertyKind::Input | ComponentPropertyKind::View) {
+                        if matches!(
+                            kind,
+                            ComponentPropertyKind::Input | ComponentPropertyKind::View
+                        ) {
                             self.errors.push(OwnershipError::new(
                                 OwnershipErrorKind::ImmutableComponentProperty,
                                 expr.span,
@@ -419,7 +422,10 @@ fn is_immutable_component_property(
             let parent_ty = hir[parent.data].ty.term;
             if let Some(component) = hir.view(parent_ty).nominal().is_component() {
                 if let Some(kind) = component.property_kind(*field_index) {
-                    return matches!(kind, ComponentPropertyKind::Input | ComponentPropertyKind::View);
+                    return matches!(
+                        kind,
+                        ComponentPropertyKind::Input | ComponentPropertyKind::View
+                    );
                 }
             }
             false

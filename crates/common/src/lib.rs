@@ -16,7 +16,6 @@ pub enum VisibilityModifier {
     /// Visible only within the defining file.
     #[default]
     Private,
-    
 }
 
 ///Some operator on the code. Something like, +, - , *, /, &, &&, etc

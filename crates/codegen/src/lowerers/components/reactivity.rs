@@ -1,16 +1,16 @@
 use std::collections::HashMap;
 
-use common::{pool::PoolId, Span, Spanned};
+use common::{Span, Spanned, pool::PoolId};
 use petgraph::visit::EdgeRef;
 use slynx_hir::{
-    reactive_graph::{ChildIndex, DagNode, ReactiveGraphNodeId},
-    term::TermId,
     ComponentMemberDeclaration, DeclarationId, FileId, HirComponentDeclaration, HirExpression,
     HirExpressionKind, VariableId,
+    reactive_graph::{ChildIndex, DagNode, ReactiveGraphNodeId},
+    term::TermId,
 };
 use slynx_ir::{IRPointer, IRTypeId, SlynxIR};
 
-use crate::{lowerers::functions::FunctionContext, CodegenError, CodegenErrorKind, LoweringState};
+use crate::{CodegenError, CodegenErrorKind, LoweringState, lowerers::functions::FunctionContext};
 
 /// A fully resolved reactive binding ready to be lowered into an IR `Bind` instruction.
 ///
@@ -204,12 +204,16 @@ impl<'a> LoweringState<'a> {
                     .types
                     .callbacks
                     .property_callbacks_of_matching(field, |term| {
-                        self.hir.view(term).nominal().is_component().is_some_and(|c| {
-                            let d = c.data();
-                            d == comp_data
-                                || (self.hir.types.get_component_owner(d) == comp_owner
-                                    && self.hir.types.get_component_name(d) == comp_name)
-                        })
+                        self.hir
+                            .view(term)
+                            .nominal()
+                            .is_component()
+                            .is_some_and(|c| {
+                                let d = c.data();
+                                d == comp_data
+                                    || (self.hir.types.get_component_owner(d) == comp_owner
+                                        && self.hir.types.get_component_name(d) == comp_name)
+                            })
                     })
             } else {
                 callbacks
@@ -279,9 +283,8 @@ impl<'a> LoweringState<'a> {
 
             let child_term = details.children_types.get(child).copied();
             let child_decl_term = child_term.and_then(|term| {
-                self.find_component_id(term).map(|id| {
-                    self.hir.get_file(id.owner).declarations.components[id.term].ty
-                })
+                self.find_component_id(term)
+                    .map(|id| self.hir.get_file(id.owner).declarations.components[id.term].ty)
             });
             let child_props = child_term
                 .map(|term| self.find_component_props(term))
@@ -294,15 +297,7 @@ impl<'a> LoweringState<'a> {
                 let key = (child, field);
                 if !update_funcs.contains_key(&key) {
                     let update_func = self.generate_update_function(
-                        id,
-                        props,
-                        expr,
-                        span,
-                        ir,
-                        file,
-                        view_funcs,
-                        child,
-                        field,
+                        id, props, expr, span, ir, file, view_funcs, child, field,
                     )?;
                     update_funcs.insert(key, update_func);
                 }
@@ -353,22 +348,23 @@ impl<'a> LoweringState<'a> {
     ) -> Result<IRPointer<slynx_ir::Function, 1>, CodegenError> {
         let decl = &self.hir.get_file(id.owner).declarations.components[id.term];
         let comp_name = self.hir.get_name(decl.name);
-        let comp_ir_ty = self.types.get_mapped_type(&decl.ty).ok_or(CodegenError::new(
-            CodegenErrorKind::IRTypeNotRecognized(decl.ty),
-            span,
-            file,
-        ))?;
-        let ret_ty = self
+        let comp_ir_ty = self
             .types
-            .get_or_create_ir_type(self.hir[expr.data].ty.term, span, ir, file)?;
+            .get_mapped_type(&decl.ty)
+            .ok_or(CodegenError::new(
+                CodegenErrorKind::IRTypeNotRecognized(decl.ty),
+                span,
+                file,
+            ))?;
+        let ret_ty =
+            self.types
+                .get_or_create_ir_type(self.hir[expr.data].ty.term, span, ir, file)?;
         let ptr_ty = ir.types.pointer_type(comp_ir_ty);
 
         let mut view_ir_types: HashMap<usize, IRTypeId> = HashMap::new();
         for prop in props {
             if let ComponentMemberDeclaration::View {
-                index: vidx,
-                rhs,
-                ..
+                index: vidx, rhs, ..
             } = prop
             {
                 let view_ty_term = self.hir[rhs.data].ty.term;

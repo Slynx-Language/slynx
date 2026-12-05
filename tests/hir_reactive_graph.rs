@@ -51,5 +51,8 @@ func main(): C { C {} }
     );
     let modules = ctx.load_modules().unwrap();
     let result = ctx.build_hir(&modules);
-    assert!(result.is_err(), "cyclic reactive dependency should be rejected");
+    assert!(
+        result.is_err(),
+        "cyclic reactive dependency should be rejected"
+    );
 }

@@ -150,8 +150,10 @@ pub struct SlynxHir<'a> {
     /// All HIR data pools and file declarations.
     pub store: HirStore,
     /// Reactive dependency graphs generated for component declarations.
-    pub component_graphs:
-        dashmap::DashMap<DeclarationId<HirComponentDeclaration>, crate::builders::reactive_graph::ReactiveGraph>,
+    pub component_graphs: dashmap::DashMap<
+        DeclarationId<HirComponentDeclaration>,
+        crate::builders::reactive_graph::ReactiveGraph,
+    >,
 }
 
 impl<'a> SlynxHir<'a> {
