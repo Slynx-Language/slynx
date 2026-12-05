@@ -284,6 +284,16 @@ pub(crate) fn contains_resolvable_reference(hir: &SlynxHir, ty: TermId) -> bool 
         TermNode::Tuple { fields } => fields
             .iter()
             .any(|field| contains_resolvable_reference(hir, *field)),
+        TermNode::Data(DescriptorId::Struct(_)) => {
+            let view = hir.view(ty).nominal();
+            if let Some(sv) = view.is_struct() {
+                sv.fields()
+                    .iter()
+                    .any(|field| contains_resolvable_reference(hir, field.data.ty))
+            } else {
+                false
+            }
+        }
         TermNode::Data(DescriptorId::Component(component)) => {
             let view = hir.view(*component);
             view.props()

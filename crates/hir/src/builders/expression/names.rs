@@ -1,5 +1,4 @@
 use common::{Span, Spanned};
-use module_loader::FileId;
 
 use crate::{
     DeclarationId, HIRError, HirExpression, HirExpressionKind, HirFunctionDeclaration,
@@ -12,6 +11,7 @@ use super::ExpressionBuilder;
 pub(crate) enum HirName {
     Variable(VariableId),
     Static(DeclarationId<HirStaticDeclaration>),
+    Function(DeclarationId<HirFunctionDeclaration>),
 }
 
 impl ExpressionBuilder {
@@ -33,6 +33,9 @@ impl ExpressionBuilder {
                 let id = queue.enqueue_static(statik, owner)?;
                 Ok(HirName::Static(id))
             }
+            _ if let Ok(f) = self.lookup_function(queue, span.make_spanned(ptr)) => {
+                Ok(HirName::Function(f))
+            }
             _ => Err(HIRError::name_unrecognized(self.file(), ptr, span)),
         }
     }
@@ -42,7 +45,6 @@ impl ExpressionBuilder {
         &self,
         queue: &HirQueueBuilder,
         name: Spanned<SymbolPointer>,
-        requester: FileId,
     ) -> Result<DeclarationId<HirFunctionDeclaration>> {
         let identifier = name.data;
 
@@ -58,7 +60,7 @@ impl ExpressionBuilder {
         {
             Ok(func)
         } else {
-            queue.find_function_named(name.data, requester, name.span)
+            queue.find_function_named(name.data, self.file(), name.span)
         }
     }
 
@@ -100,6 +102,13 @@ impl ExpressionBuilder {
                 Ok(HirExpression {
                     ty,
                     kind: HirExpressionKind::Static { id: s },
+                })
+            }
+            HirName::Function(f) => {
+                let ty = Owned::new(f.owner, queue.hir.get_function(f).ty);
+                Ok(HirExpression {
+                    ty,
+                    kind: HirExpressionKind::FunctionRef(f),
                 })
             }
         }

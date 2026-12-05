@@ -568,6 +568,22 @@ impl<'a> LoweringState<'a> {
             ),
             HirExpressionKind::Float(f) => context.emit_const(Operand::Float(f.0 as f64), float_ty),
             HirExpressionKind::Int(i) => context.emit_const(Operand::Int(*i as i64), int_ty),
+            HirExpressionKind::FunctionRef(name) => {
+                let func = *self.functions.get(name).ok_or_else(|| {
+                    CodegenError::new(
+                        CodegenErrorKind::DeclarationNotRecognized((*name).into()),
+                        expr.span,
+                        file,
+                    )
+                })?;
+                let ty = self.types.get_or_create_ir_type(
+                    expression.ty.term,
+                    expr.span,
+                    context.ir(),
+                    file,
+                )?;
+                context.emit(Opcode::FuncRef(func), SmallVec::new(), ty)
+            }
             HirExpressionKind::FunctionCall { name, args, .. } => {
                 self.lower_function_call(*name, args, context)?
             }

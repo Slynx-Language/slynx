@@ -265,6 +265,14 @@ impl IRTypes {
         let out = self.insert_type(IRType::Function(func_id));
         (out, func_id)
     }
+    ///Creates a function type with the given argument and return types.
+    pub fn create_function_type_with(&mut self, args: &[IRTypeId], ret: IRTypeId) -> IRTypeId {
+        let (ty, fid) = self.create_function_type();
+        let func_ty = self.get_function_type_mut(fid);
+        func_ty.insert_arg_types(args);
+        func_ty.set_return_type(ret);
+        ty
+    }
     pub fn create_or_get_tuple(&mut self, elements: Vec<IRTypeId>) -> IRTypeId {
         let mut s = IRStruct::new(None);
         for field in elements {

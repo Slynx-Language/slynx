@@ -10,6 +10,7 @@ use crate::{
     DeclarationId, DescriptorId, ExpressionBuilder, ExpressionDescriptor, HIRError, HirExpression,
     HirExtendDeclaration, HirFunctionDeclaration, HirQueueBuilder, InterfaceType, Owned, Result,
     SymbolPointer,
+    error::MissingFeature,
     field_access::FieldAccessDescriptor,
     resolution::types::{
         FindBoundedMethodDescriptor, FindInherentMethodDescriptor, FindInterfaceMethodDescriptor,
@@ -48,7 +49,10 @@ pub enum TypeAccessCategory {
         variant_id: usize,
         args: Vec<Spanned<DedupPoolId<ASTExpression>>>,
     },
-    StaticMethod {
+    MethodReference {
+        target: DeclarationId<HirFunctionDeclaration>,
+    },
+    StaticMethodCall {
         target: DeclarationId<HirFunctionDeclaration>,
         name: Spanned<DedupPoolId<Type>>,
         args: Vec<Spanned<DedupPoolId<ASTExpression>>>,
@@ -139,8 +143,25 @@ impl ExpressionBuilder {
                     ))
                 }
             }
-            ASTExpression::Identifier(_) => {
-                unimplemented!("Constant values bound to types are not supported yet")
+            ASTExpression::Identifier(name) => {
+                if let Some(method) = self.find_inherent_method_of(
+                    queue,
+                    FindInherentMethodDescriptor {
+                        ty,
+                        name: *name,
+                        span,
+                    },
+                )? {
+                    Ok(TypeAccessCategory::MethodReference {
+                        target: method.data,
+                    })
+                } else {
+                    Err(HIRError::unimplemented(
+                        self.file(),
+                        MissingFeature::AssociatedValues,
+                        span,
+                    ))
+                }
             }
 
             ASTExpression::FunctionCall {
@@ -174,7 +195,7 @@ impl ExpressionBuilder {
                 )? =>
             {
                 let name = *name;
-                Ok(TypeAccessCategory::StaticMethod {
+                Ok(TypeAccessCategory::StaticMethodCall {
                     name,
                     target: method.data,
                     args: args.to_vec(),

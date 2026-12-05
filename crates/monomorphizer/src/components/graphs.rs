@@ -15,8 +15,9 @@ impl Monomorphizer {
         template: DeclarationId<HirComponentDeclaration>,
         specialized: DeclarationId<HirComponentDeclaration>,
     ) {
-        if let Some(graph) = hir.component_graphs.get(&template) {
-            hir.component_graphs.insert(specialized, graph.clone());
-        }
+        let Some(graph) = hir.component_graphs.get(&template).map(|g| g.clone()) else {
+            return;
+        };
+        hir.component_graphs.insert(specialized, graph.clone());
     }
 }

@@ -64,7 +64,17 @@ impl<'a> Formatter<'a> {
             IRType::STR => "str".to_string(),
             IRType::ISIZE => "isize".to_string(),
             IRType::USIZE => "usize".to_string(),
-            IRType::Function(_) => "fn".to_string(),
+            IRType::Function(fid) => {
+                let f = self.ir.types.get_function_type(*fid);
+                let args = f
+                    .get_args()
+                    .iter()
+                    .map(|arg| self.fmt_type(self.types.get_type(*arg)))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                let ret = self.fmt_type(self.types.get_type(f.get_return_type()));
+                format!("f({args})->{ret}")
+            }
             IRType::GenericComponent => "anycomponent".to_string(),
             IRType::Struct(t) => self.fmt_struct_type(t),
             IRType::Component(c) => self.fmt_component_type(c),
@@ -545,6 +555,20 @@ impl<'a> Formatter<'a> {
                 let name = view.get_name();
                 format!("{name}({args})")
             }
+            Opcode::FuncRef(func) => {
+                let view = self.ir.get_view(*func);
+                let name = view.get_name();
+                format!("&{name}")
+            }
+            Opcode::CallIndirect => {
+                let callee = self.fmt_value(instr.operands[0]);
+                let args = self.fmt_operands(&instr.operands[1..]);
+                if args.is_empty() {
+                    format!("call {callee}")
+                } else {
+                    format!("call {callee}({args})")
+                }
+            }
             Opcode::Allocate => {
                 format!(
                     "allocate {};",
@@ -592,7 +616,7 @@ impl<'a> Formatter<'a> {
                 child,
                 field,
                 modifier,
-                callbacks: _,
+                callbacks,
             } => {
                 let modifier_str = if let Some(func) = modifier {
                     let view = self.ir.get_view(*func);
@@ -600,7 +624,20 @@ impl<'a> Formatter<'a> {
                 } else {
                     String::new()
                 };
-                format!("@bind %f{}{} -> #c{}, {};", source, modifier_str, child, field)
+                let callbacks_str = if callbacks.is_empty() {
+                    String::new()
+                } else {
+                    let names = callbacks
+                        .iter()
+                        .map(|cb| self.ir.get_view(*cb).get_name().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    format!(" ![{names}]")
+                };
+                format!(
+                    "@bind %f{}{} -> #c{}, {}{};",
+                    source, modifier_str, child, field, callbacks_str
+                )
             }
             Opcode::Struct => {
                 let ty_str = self.fmt_type(self.types.get_type(instr.value_type));

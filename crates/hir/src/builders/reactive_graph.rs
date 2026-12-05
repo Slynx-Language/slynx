@@ -7,16 +7,22 @@ use crate::{
     HirExpressionKind, HirQueueBuilder, Result, SlynxHir,
 };
 
+pub type ReactiveGraphNodeId = usize;
+pub type ChildIndex = usize;
+pub type FieldIndex = usize;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DagNode {
     ///A property from a component. The provided `index` is the index of it on the component
-    Property { index: usize },
+    Property { index: ReactiveGraphNodeId },
     ///An input from a component. The provided `index` is the index of it on the component
-    Input { index: usize },
+    Input { index: ReactiveGraphNodeId },
     ///A view from a component. The provided `index` is the index of it on the component
-    View { index: usize },
+    View { index: ReactiveGraphNodeId },
     ///A child field from a component. The provided `child` is the index of the child of the component and the field is the index of its field(ideally an input, but may be a property)
-    ChildField { child: usize, field: usize },
+    ChildField {
+        child: ChildIndex,
+        field: FieldIndex,
+    },
 }
 
 #[derive(Debug, Clone)]

@@ -7,8 +7,8 @@ use module_loader::ASTType;
 use slynx_parser::{ASTExpression, Type, TypeContext};
 
 use crate::{
-    ComponentPropertyKind, HIRError, HirCallbackInvocation, HirExpression, HirExpressionKind,
-    Owned, Result, SymbolPointer,
+    HIRError, HirCallbackInvocation, HirExpression, HirExpressionKind, Owned, Result,
+    SymbolPointer,
     builders::{
         HirQueueBuilder,
         expression::{
@@ -120,7 +120,7 @@ impl ExpressionBuilder {
                     context,
                 },
             ),
-            TypeAccessCategory::StaticMethod {
+            TypeAccessCategory::StaticMethodCall {
                 target,
                 name,
                 ref args,
@@ -137,6 +137,9 @@ impl ExpressionBuilder {
                     prepended_arguments: &[],
                 },
             ),
+            TypeAccessCategory::MethodReference { target } => {
+                return Ok(span.make_spanned(self.build_function_ref(queue, target)));
+            }
         }?;
 
         Ok(span.make_spanned(queue.hir.store.insert_expression(expr)))

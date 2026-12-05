@@ -55,6 +55,7 @@ impl<'a> ASTLookup<'a> {
         result
     }
 
+    ///Tries to find the AST pointer for a function with the given `name`
     pub fn find_function(
         &self,
         name: SymbolPointer,
@@ -76,6 +77,7 @@ impl<'a> ASTLookup<'a> {
         out
     }
 
+    ///Tries to find the AST pointer for an interface with the given `name`
     pub fn find_interface(
         &self,
         name: SymbolPointer,
@@ -118,6 +120,7 @@ impl<'a> ASTLookup<'a> {
         out
     }
 
+    ///Tries to find the AST pointer to a static value with the given `name`
     pub fn find_static(
         &self,
         name: SymbolPointer,

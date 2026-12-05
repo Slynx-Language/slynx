@@ -3,8 +3,8 @@ use module_loader::{ASTType, ASTTypeKind};
 use slynx_parser::{ComponentExpression, ComponentMemberValue, TypeContext};
 
 use crate::{
-    ComponentChildExpression, ComponentMemberDeclaration, DeclarationId, HIRError, HIRErrorKind,
-    HirComponentDeclaration, HirComponentExpression, PropertyExpression, Result,
+    ComponentChildExpression, DeclarationId, HIRError, HIRErrorKind, HirComponentDeclaration,
+    HirComponentExpression, PropertyExpression, Result,
     builders::HirQueueBuilder,
     context::HirSymbol,
     generics::GenericTypeArguments,
