@@ -260,7 +260,15 @@ impl<'a> LoweringState<'a> {
             .components
             .iter()
             .with_ids()
-            .find(|(_, decl)| decl.ty == term)
+            .find(|(_, decl)| {
+                decl.ty == term
+                    || self
+                        .hir
+                        .view(decl.ty)
+                        .nominal()
+                        .is_component()
+                        .is_some_and(|c| c.data() == comp.data())
+            })
             .map(|(id, _)| DeclarationId::new(owner, id))
     }
 
@@ -275,7 +283,15 @@ impl<'a> LoweringState<'a> {
             .declarations
             .components
             .iter()
-            .find(|decl| decl.ty == term)
+            .find(|decl| {
+                decl.ty == term
+                    || self
+                        .hir
+                        .view(decl.ty)
+                        .nominal()
+                        .is_component()
+                        .is_some_and(|c| c.data() == view.data())
+            })
             .map(|decl| decl.props.clone())
             .unwrap_or_default()
     }

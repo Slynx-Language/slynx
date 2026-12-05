@@ -173,6 +173,9 @@ impl<'a> LoweringState<'a> {
     }
 
     /// Collects the lowered callback functions attached to a child component property.
+    ///
+    /// Falls back to matching by component nominal identity when the expression's
+    /// type term differs from the term used during callback registration.
     fn collect_child_callbacks(
         &self,
         child_term: Option<TermId>,
@@ -182,10 +185,40 @@ impl<'a> LoweringState<'a> {
             return Vec::new();
         };
 
-        self.hir
+        let callbacks = self
+            .hir
             .types
             .callbacks
-            .property_callbacks_of(child_term, field)
+            .property_callbacks_of(child_term, field);
+        let callbacks = if callbacks.is_empty() {
+            let comp_data = self
+                .hir
+                .view(child_term)
+                .nominal()
+                .is_component()
+                .map(|c| c.data());
+            if let Some(comp_data) = comp_data {
+                let comp_owner = self.hir.types.get_component_owner(comp_data);
+                let comp_name = self.hir.types.get_component_name(comp_data);
+                self.hir
+                    .types
+                    .callbacks
+                    .property_callbacks_of_matching(field, |term| {
+                        self.hir.view(term).nominal().is_component().is_some_and(|c| {
+                            let d = c.data();
+                            d == comp_data
+                                || (self.hir.types.get_component_owner(d) == comp_owner
+                                    && self.hir.types.get_component_name(d) == comp_name)
+                        })
+                    })
+            } else {
+                callbacks
+            }
+        } else {
+            callbacks
+        };
+
+        callbacks
             .iter()
             .filter_map(|callback| self.functions.get(&callback.function).copied())
             .collect()
@@ -245,6 +278,11 @@ impl<'a> LoweringState<'a> {
             }
 
             let child_term = details.children_types.get(child).copied();
+            let child_decl_term = child_term.and_then(|term| {
+                self.find_component_id(term).map(|id| {
+                    self.hir.get_file(id.owner).declarations.components[id.term].ty
+                })
+            });
             let child_props = child_term
                 .map(|term| self.find_component_props(term))
                 .unwrap_or_default();
@@ -271,7 +309,9 @@ impl<'a> LoweringState<'a> {
                 Some(update_funcs[&key])
             };
 
-            let callbacks = self.collect_child_callbacks(child_term, field);
+            // Use the canonical declaration term for callback lookup; the
+            // expression's type term can differ from the declaration term.
+            let callbacks = self.collect_child_callbacks(child_decl_term.or(child_term), field);
 
             for trigger in triggers {
                 let Some(source_prop_ir_index) = self.ir_field_index(props, trigger) else {
