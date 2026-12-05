@@ -38,12 +38,12 @@ pub(crate) struct PreparedReactiveBind {
 /// Precomputed details about a component's child instances, used while building
 /// reactive bindings.
 pub struct ComponentChildrenDetails {
-    /// Mapping from child index -> child field expressions (indexed by the child's
-    /// field/property index).
+    /// Mapping from `(child_index, property_index)` to the expression assigned to
+    /// that child property in the component literal.
     ///
-    /// Example: to get the expression assigned to property `p` of child `c`, use
-    /// `field_mapping.get(&c).and_then(|fields| fields.get(p))`.
-    pub field_mapping: HashMap<ChildIndex, Vec<Spanned<PoolId<HirExpression>>>>,
+    /// Keyed by the actual HIR property index (not by insertion order), because
+    /// component expressions may omit properties and do not guarantee ordering.
+    pub field_mapping: HashMap<(ChildIndex, usize), Spanned<PoolId<HirExpression>>>,
     /// The component type term of each child, in child order.
     pub children_types: Vec<TermId>,
 }
@@ -119,13 +119,13 @@ impl<'a> LoweringState<'a> {
     ///   Gaming { time: 0/7, skills: SkillLevel.BadAsf }
     /// }
     /// ```
-    /// this records, per child index, the expression assigned to each field index,
-    /// and records each child's component type.
+    /// this records, per `(child index, property index)`, the expression assigned
+    /// to that field, and records each child's component type.
     pub(crate) fn get_details_of_children(
         &self,
         properties: &[ComponentMemberDeclaration],
     ) -> ComponentChildrenDetails {
-        let mut field_mapping: HashMap<ChildIndex, Vec<Spanned<PoolId<HirExpression>>>> =
+        let mut field_mapping: HashMap<(ChildIndex, usize), Spanned<PoolId<HirExpression>>> =
             HashMap::new();
         let mut children_types = Vec::new();
 
@@ -139,20 +139,8 @@ impl<'a> LoweringState<'a> {
         {
             let component_expr = &self.hir.store.component_expressions[child_decl.data];
 
-            #[cfg(debug_assertions)]
-            let mut expected_field_index = 0usize;
-
             for property in &component_expr.properties {
-                #[cfg(debug_assertions)]
-                debug_assert!(property.index() == expected_field_index);
-                field_mapping
-                    .entry(child_index)
-                    .or_default()
-                    .push(*property.expr());
-                #[cfg(debug_assertions)]
-                {
-                    expected_field_index += 1;
-                }
+                field_mapping.insert((child_index, property.index()), *property.expr());
             }
 
             children_types.push(component_expr.name);
@@ -209,11 +197,7 @@ impl<'a> LoweringState<'a> {
         child: ChildIndex,
         field: usize,
     ) -> Option<Spanned<PoolId<HirExpression>>> {
-        details
-            .field_mapping
-            .get(&child)
-            .and_then(|child_exprs| child_exprs.get(field))
-            .copied()
+        details.field_mapping.get(&(child, field)).copied()
     }
 
     /// Builds the reactive bind instructions for a component.
