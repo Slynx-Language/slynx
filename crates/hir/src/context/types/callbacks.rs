@@ -81,4 +81,21 @@ impl CallbackTable {
             .map(|callbacks| callbacks.clone())
             .unwrap_or_default()
     }
+
+    /// Returns property callbacks for `property_index` on the first registered term
+    /// accepted by `matches`.
+    ///
+    /// This is a fallback for cases where the same component is referenced by
+    /// different type-term identities.
+    pub fn property_callbacks_of_matching(
+        &self,
+        property_index: usize,
+        matches: impl Fn(TermId) -> bool,
+    ) -> Vec<PropertyCallback> {
+        self.implementations
+            .iter()
+            .find(|entry| entry.key().1 == property_index && matches(entry.key().0))
+            .map(|entry| entry.value().clone())
+            .unwrap_or_default()
+    }
 }
