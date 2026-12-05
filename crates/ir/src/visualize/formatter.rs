@@ -64,7 +64,17 @@ impl<'a> Formatter<'a> {
             IRType::STR => "str".to_string(),
             IRType::ISIZE => "isize".to_string(),
             IRType::USIZE => "usize".to_string(),
-            IRType::Function(_) => "fn".to_string(),
+            IRType::Function(fid) => {
+                let f = self.ir.types.get_function_type(*fid);
+                let args = f
+                    .get_args()
+                    .iter()
+                    .map(|arg| self.fmt_type(self.types.get_type(*arg)))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                let ret = self.fmt_type(self.types.get_type(f.get_return_type()));
+                format!("f({args})->{ret}")
+            }
             IRType::GenericComponent => "anycomponent".to_string(),
             IRType::Struct(t) => self.fmt_struct_type(t),
             IRType::Component(c) => self.fmt_component_type(c),
