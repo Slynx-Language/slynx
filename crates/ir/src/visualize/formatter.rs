@@ -606,7 +606,7 @@ impl<'a> Formatter<'a> {
                 child,
                 field,
                 modifier,
-                callbacks: _,
+                callbacks,
             } => {
                 let modifier_str = if let Some(func) = modifier {
                     let view = self.ir.get_view(*func);
@@ -614,7 +614,20 @@ impl<'a> Formatter<'a> {
                 } else {
                     String::new()
                 };
-                format!("@bind %f{}{} -> #c{}, {};", source, modifier_str, child, field)
+                let callbacks_str = if callbacks.is_empty() {
+                    String::new()
+                } else {
+                    let names = callbacks
+                        .iter()
+                        .map(|cb| self.ir.get_view(*cb).get_name().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    format!(" ![{names}]")
+                };
+                format!(
+                    "@bind %f{}{} -> #c{}, {}{};",
+                    source, modifier_str, child, field, callbacks_str
+                )
             }
             Opcode::Struct => {
                 let ty_str = self.fmt_type(self.types.get_type(instr.value_type));
