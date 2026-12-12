@@ -120,6 +120,14 @@ impl<'a> TypeLowerer<'a> {
                 let target_ty = self.get_or_create_ir_type(target, span, ir, file)?;
                 ir.types.pointer_type(target_ty)
             }
+            TermNode::Func { args, ret } => {
+                let ir_args = args
+                    .iter()
+                    .map(|arg| self.get_or_create_ir_type(*arg, span, ir, file))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let ir_ret = self.get_or_create_ir_type(*ret, span, ir, file)?;
+                ir.types.create_function_type_with(&ir_args, ir_ret)
+            }
             TermNode::Data(DescriptorId::Enum(_)) => {
                 let key = deref.data();
                 // Layout materialization lives in one place:

@@ -22,6 +22,17 @@ pub(super) struct TypeLoweringDescriptor<'a> {
     pub self_substitute: Option<TermId>,
 }
 
+impl TypeLoweringDescriptor<'_> {
+    pub fn with_ty(&self, ty: Spanned<DedupPoolId<Type>>) -> Self {
+        Self {
+            requester: self.requester,
+            ty,
+            context: self.context,
+            self_substitute: self.self_substitute,
+        }
+    }
+}
+
 impl<'a> ASTLowerer<'a> {
     ///Lowers the given plain type `generic` into a [`OwnedTerm`].
     ///If the given `generic` does not contain generic parameters in it, which can be generated with something like: `Thing`, and it's found in the given `context`, the it returns an owned term that represents that position.
@@ -151,6 +162,30 @@ impl<'a> ASTLowerer<'a> {
         let real = queue.modules.get_type(descriptor.ty.data);
         let self_symbol = queue.hir.intern_name("Self");
         match real {
+            Type::Func { arguments, ret } => {
+                let arguments = {
+                    let mut out = Vec::with_capacity(arguments.len());
+                    for arg in arguments {
+                        out.push(
+                            self.lower_ast_type(
+                                queue,
+                                descriptor.with_ty(descriptor.ty.span.make_spanned(*arg)),
+                            )?
+                            .term,
+                        );
+                    }
+                    out
+                };
+                let ret = self.lower_ast_type(
+                    queue,
+                    descriptor.with_ty(descriptor.ty.span.make_spanned(*ret)),
+                )?;
+                let f = queue.hir.types.create_function_type(arguments, ret.term);
+                Ok(Owned {
+                    owner: descriptor.requester,
+                    term: f,
+                })
+            }
             Type::Plain(generic)
                 if let Some(substitute) = descriptor.self_substitute
                     && generic.generic.is_empty()

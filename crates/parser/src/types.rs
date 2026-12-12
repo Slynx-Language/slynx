@@ -1,6 +1,9 @@
 use super::Parser;
 use crate::flags::ParserFlags;
-use crate::{ASTExpression, AliasDeclaration, GenericsMetadata, SymbolPointer, Type, TypedName};
+use crate::{
+    ASTExpression, AliasDeclaration, GenericsMetadata, ParseCollectionDescriptor, SymbolPointer,
+    Type, TypedName,
+};
 use crate::{Result, ast::GenericIdentifier};
 use common::pool::DedupPoolId;
 use common::{Span, Spanned, VisibilityModifier};
@@ -229,6 +232,24 @@ impl Parser<'_> {
                     }
                 };
                 span.make_spanned(out)
+            }
+            TokenKind::Func => {
+                let start = self.eat()?.span;
+                self.expect(&TokenKind::LParen)?;
+                let types: Vec<DedupPoolId<Type>> =
+                    self.parse_collection(ParseCollectionDescriptor {
+                        stop_tokens: &[TokenKind::RParen],
+                        separator_token: Some(TokenKind::Comma),
+                        parse_item: |p| p.parse_type(type_params).map(|t| t.data),
+                    })?;
+                self.eat()?; //eat rparen
+                self.expect(&TokenKind::Arrow)?;
+                let return_type = self.parse_type(type_params)?;
+                let span = start.merge_with(return_type.span);
+                span.make_spanned(self.intern_type(Type::Func {
+                    arguments: types,
+                    ret: return_type.data,
+                }))
             }
 
             _ => {

@@ -212,8 +212,9 @@ pub fn run_examples(dir: &str, label: &str) {
         let name = file_stem(&path);
         let (expect, reason) = read_expectation(&path);
         let (compiled, detail) = try_compile_example(&path);
+        eprint!("Testing {name};");
         match (expect, compiled) {
-            (Expect::Pass, true) => eprintln!("PASS: {name}"),
+            (Expect::Pass, true) => eprintln!("Status: PASS"),
             (Expect::Pass, false) => {
                 failures.push(format!("{name} should compile but was rejected:\n{detail}"));
             }
@@ -223,7 +224,7 @@ pub fn run_examples(dir: &str, label: &str) {
                     reason.as_deref().unwrap_or("no reason given")
                 ));
             }
-            (Expect::Fail, false) => eprintln!("REJECTED AS EXPECTED: {name}"),
+            (Expect::Fail, false) => eprintln!("Status: REJECTED AS EXPECTED"),
         }
     }
     if !failures.is_empty() {
