@@ -108,12 +108,21 @@ pub struct ObjectDeclaration {
 }
 #[derive(Debug)]
 pub struct ComponentDeclaration {
+    ///Represents the type that will be emitted. This is the type provided on `component C emits T<K> {}`
+    pub emits: Option<Spanned<DedupPoolId<Type>>>,
+    ///Represents the generics provided for the component on `component C<K> emits T<K> {}`
     pub generics: GenericsMetadata,
+    ///Simply the name of the component after the `component` keyword
     pub name: SymbolPointer,
+    ///The members of the component, which are properties/inputs/views, children and named children
     pub members: Vec<ComponentMember>,
+    ///The attributes before appending the component definition
     pub attributes: Vec<Spanned<ASTAttribute>>,
+    ///The visibility of the component
     pub visibility: VisibilityModifier,
+    ///The span of the declaration
     pub span: Span,
+    ///All the methods of the component. In case, every function defined directly into the component body
     pub methods: Vec<ObjectMethod>,
 }
 #[derive(Debug)]

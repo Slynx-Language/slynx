@@ -207,6 +207,8 @@ impl Parser<'_> {
         visibility: VisibilityModifier,
     ) -> Result<ComponentDeclaration> {
         let (name, generics) = self.parse_generic_name()?;
+        let emits_type = matches!(&self.peek()?.kind, TokenKind::Identifier(s) if s == "emits")
+            .then_some(self.parse_type(&generics)?);
         let interface_implementations = self.parse_interface_implementations(&generics)?;
         let clauses = self.parse_clauses(&generics)?;
 
@@ -235,6 +237,7 @@ impl Parser<'_> {
         let Token { span: end, .. } = self.expect(&TokenKind::RBrace)?;
 
         Ok(ComponentDeclaration {
+            emits: emits_type,
             generics: GenericsMetadata {
                 type_params: generics,
                 interface_implementations,
