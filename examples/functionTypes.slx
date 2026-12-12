@@ -1,0 +1,10 @@
+alias F = func(sint32)->sint32;
+
+func g(n: sint32): sint32 {
+	n * 2
+}
+
+func main(): F {
+	g
+}
+
