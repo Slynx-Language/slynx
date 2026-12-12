@@ -23,6 +23,8 @@ pub enum TokenKind {
     In,
     #[token("view")]
     View,
+    #[token("emit")]
+    Emit,
     #[token("while")]
     While,
     #[token("if")]
