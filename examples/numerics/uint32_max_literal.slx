@@ -1,0 +1,5 @@
+// A uint32 literal may use the whole unsigned 32-bit range now that literals are stored as 64-bit signed values instead of 32-bit signed ones
+func main(): void {
+    let hex: uint32 = 0xFFFFFFFF;
+    let decimal: uint32 = 4294967295;
+}

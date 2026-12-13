@@ -1,0 +1,5 @@
+// Integer literals are stored as 64-bit signed values, so the largest sint64 value can be written directly
+func main(): void {
+    let hex: sint64 = 0x7FFFFFFFFFFFFFFF;
+    let decimal: sint64 = 9223372036854775807;
+}
