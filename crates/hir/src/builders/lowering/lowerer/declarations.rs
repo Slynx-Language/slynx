@@ -379,7 +379,15 @@ impl<'a> ASTLowerer<'a> {
                 EnumVariantKind::Raw => (next_discriminant, Vec::new()),
                 EnumVariantKind::RawValued(rhs) => {
                     let value = match queue.modules.get_expr(rhs.data) {
-                        ASTExpression::IntLiteral(value) => *value,
+                        ASTExpression::IntLiteral(value) => {
+                            i32::try_from(*value).map_err(|_| {
+                                HIRError::enum_variant_must_be_an_int(
+                                    owner,
+                                    variant.name.data,
+                                    variant.span,
+                                )
+                            })?
+                        }
                         _ => {
                             return Err(HIRError::enum_variant_must_be_an_int(
                                 owner,

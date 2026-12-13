@@ -190,7 +190,7 @@ impl ExpressionBuilder {
     pub(super) fn build_int_literal(
         &self,
         queue: &HirQueueBuilder,
-        value: i32,
+        value: i64,
         expected: Option<TermId>,
         span: Span,
     ) -> Result<HirExpression> {
@@ -229,7 +229,7 @@ impl ExpressionBuilder {
             if value128 < min || value128 > max {
                 return Err(HIRError::integer_out_of_bounds(
                     self.file(),
-                    value as i64,
+                    value,
                     hir_type,
                     min,
                     max,

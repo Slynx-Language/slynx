@@ -567,7 +567,7 @@ impl<'a> LoweringState<'a> {
                 bool_ty,
             ),
             HirExpressionKind::Float(f) => context.emit_const(Operand::Float(f.0 as f64), float_ty),
-            HirExpressionKind::Int(i) => context.emit_const(Operand::Int(*i as i64), int_ty),
+            HirExpressionKind::Int(i) => context.emit_const(Operand::Int(*i), int_ty),
             HirExpressionKind::FunctionRef(name) => {
                 let func = *self.functions.get(name).ok_or_else(|| {
                     CodegenError::new(
