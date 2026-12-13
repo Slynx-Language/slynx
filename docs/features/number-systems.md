@@ -19,12 +19,13 @@ The lexer recognizes the base prefix and converts the literal directly to the in
 
 ## Rules
 
-- All integer literals are 32-bit signed (`i32`).
+- Literal values are stored as 64-bit signed integers (`i64`), so a literal such as `0xFFFFFFFF` can be represented.
+- The type of an integer literal comes from its context and defaults to `sint32`. A literal that does not fit the target integer type is rejected by the type checker.
+- Literals larger than the 64-bit signed storage are rejected as malformed numbers by the lexer.
 - Underscores may appear between digits, but not in positions that cause ambiguity:
   - they cannot be immediately before or after the decimal point of a float (`1._0` and `1_.0` are invalid);
   - a literal cannot end with an underscore (`1_` is invalid).
 - Sequences like `4..0` are rejected as malformed numbers by the lexer.
-- Literals outside the range of `i32` that cannot be converted are rejected.
 
 ## Examples
 
@@ -48,12 +49,12 @@ func color(): int -> 0x00ff00;
 ## Interaction
 
 - The lexer uses separate regexes for each base (`crates/lexer/src/tokens.rs`).
-- Values are stored as `i32`.
+- Values are stored as `i64` and checked against the target integer type in the HIR.
 - Numbers can appear in arithmetic expressions, style arguments (`Fg(0xff0000)`), bitwise operations, etc.
 
 ## Summary
 
 - 4 bases supported: decimal, hex, binary, octal.
 - Underscores allowed for readability.
-- All integers are `i32` (32-bit signed).
-- Out-of-range values or misplaced underscores are rejected as `MalformedNumber`.
+- Literal values are `i64` (64-bit signed); their inferred type defaults to `sint32`.
+- Values outside the target integer type are rejected by the type checker; values too large for `i64` or with misplaced underscores are rejected as `MalformedNumber`.
