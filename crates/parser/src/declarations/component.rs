@@ -224,7 +224,7 @@ impl Parser<'_> {
                 methods.push(self.parse_method(
                     start,
                     attributes,
-                    ParserFlags::empty(),
+                    ParserFlags::empty() | ParserFlags::ALLOW_EMIT,
                     modifier,
                 )?);
                 if self.peek()?.kind == TokenKind::Comma {

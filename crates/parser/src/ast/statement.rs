@@ -22,6 +22,7 @@ pub enum ASTStatement {
         condition: Spanned<DedupPoolId<ASTExpression>>,
         body: Vec<Spanned<DedupPoolId<ASTStatement>>>,
     },
+    Emit(Spanned<DedupPoolId<ASTExpression>>),
     Return {
         value: Option<Spanned<DedupPoolId<ASTExpression>>>,
     },

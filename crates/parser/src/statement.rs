@@ -1,4 +1,4 @@
-use crate::{Parser, Result, SymbolPointer, flags::ParserFlags};
+use crate::{ParseError, Parser, Result, SymbolPointer, flags::ParserFlags};
 use slynx_lexer::tokens::TokenKind;
 
 use crate::ast::{ASTExpression, ASTStatement};
@@ -103,6 +103,16 @@ impl Parser<'_> {
             TokenKind::Return => {
                 let span = self.eat()?.span;
                 self.parse_return_statement(span, type_params, flags)
+            }
+            TokenKind::Emit => {
+                if flags.contains(ParserFlags::ALLOW_EMIT) {
+                    let span = self.eat()?.span;
+                    let expr = self.parse_expression(type_params, flags)?;
+                    let stmt = self.intern_statement(ASTStatement::Emit(expr));
+                    Ok(span.merge_with(expr.span).make_spanned(stmt))
+                } else {
+                    return Err(ParseError::invalid_emit_instruction(self.peek()?.span));
+                }
             }
 
             _ => {

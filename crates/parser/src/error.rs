@@ -33,6 +33,7 @@ pub enum ParseErrorKind {
     UnexpectedEndOfInput,
     NoStyleUsagesProvided,
     InvalidPostfix,
+    InvalidEmit,
 }
 
 impl ParseError {
@@ -43,6 +44,11 @@ impl ParseError {
             span,
         }
     }
+
+    pub fn invalid_emit_instruction(span: Span) -> Self {
+        Self::new(ParseErrorKind::InvalidEmit, span)
+    }
+
     pub fn missing_return_type(span: Span) -> Self {
         Self::new(ParseErrorKind::MissingReturnType, span)
     }
@@ -68,6 +74,12 @@ impl std::fmt::Display for ParseError {
     ///Formats the `ParseError` into a human-readable string. It matches on the type of error and constructs an appropriate message. For `UnexpectedToken`, it includes the unexpected token and what was expected. For `UnexpectedEndOfInput`, it simply states that the end of input was unexpected.
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match &self.kind {
+            ParseErrorKind::InvalidEmit => {
+                write!(
+                    f,
+                    "Invalid Emit instruction on code. It is only allowed on methods directly defined on a component"
+                )
+            }
             ParseErrorKind::ExpectedCallbackOrder => {
                 write!(f, "Expected callback order('after' or 'before')")
             }

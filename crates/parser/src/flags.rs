@@ -24,5 +24,6 @@ bitflags! {
         ///function/block bodies, disabled while parsing `if` conditions so that
         ///`if x matches Variant { field: 1 }` keeps its pattern.
         const COMPONENT_EXPR = 1 << 2;
+        const ALLOW_EMIT = 1 << 3;
     }
 }
