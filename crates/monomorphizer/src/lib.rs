@@ -696,6 +696,9 @@ impl Monomorphizer {
         site: FileId,
     ) -> Result<Spanned<PoolId<HirStatement>>> {
         let new_statement = match &hir[statement.data] {
+            HirStatement::Emit { expr } => HirStatement::Emit {
+                expr: self.build_expression(hir, *expr, subst, site)?,
+            },
             HirStatement::Assign { lhs, value } => HirStatement::Assign {
                 lhs: self.build_expression(hir, *lhs, subst, site)?,
                 value: self.build_expression(hir, *value, subst, site)?,
