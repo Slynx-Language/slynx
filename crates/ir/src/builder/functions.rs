@@ -208,6 +208,8 @@ impl<'a> FunctionBuilder<'a> {
         }
         value
     }
+    ///Emits the given `opcode` with the given `operands` with the void type
+    #[inline(always)]
     pub fn emit_void(
         &mut self,
         opcode: Opcode,

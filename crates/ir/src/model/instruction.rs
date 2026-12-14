@@ -153,6 +153,10 @@ pub enum Opcode {
     ///Gets the array on the given index. The first operand is the value to be indexed, and the second operand is the index
     ArrayGet,
     Zeroed,
+
+    ///Special instruction to emit an event to the parent. Must be handled by the backend to don't enforce an specific
+    ///runtime. The first operand is the value being emitted
+    Emit,
 }
 
 // ── Instruction ────────────────────────────────────────────────────────────

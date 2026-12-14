@@ -465,6 +465,7 @@ impl<'a> Formatter<'a> {
 
     pub fn format_instruction(&self, instr: &Instruction) -> String {
         match &instr.opcode {
+            Opcode::Emit => format!("@emit {}", self.fmt_operands(&instr.operands)),
             Opcode::Move => format!("move {}", self.fmt_operands(&instr.operands)),
             Opcode::Copy => format!("copy {}", self.fmt_operands(&instr.operands)),
             Opcode::Ref => format!("ref {}", self.fmt_operands(&instr.operands)),
