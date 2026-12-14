@@ -267,6 +267,9 @@ fn collect_stmt_member_refs(
 ) {
     let stmt = &hir[stmt_id];
     match stmt {
+        crate::HirStatement::Emit { expr } => {
+            collect_member_refs(hir, expr.data, refs);
+        }
         crate::HirStatement::Variable { value, .. } => {
             collect_member_refs(hir, value.data, refs);
         }
