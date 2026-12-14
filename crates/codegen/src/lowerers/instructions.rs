@@ -1,5 +1,5 @@
 use common::{Spanned, pool::PoolId};
-use slynx_hir::{HirExpressionKind, HirStatement};
+use slynx_hir::{HirExpression, HirExpressionKind, HirStatement};
 use slynx_ir::{Opcode, Value};
 use smallvec::smallvec;
 
@@ -9,6 +9,16 @@ use crate::{
 };
 
 impl<'a> LoweringState<'a> {
+    ///Emits the instruction 'Emit' from the IR with the given `expr`
+    fn emit_instruction_emit<'b>(
+        &mut self,
+        expr: &Spanned<PoolId<HirExpression>>,
+        context: &mut FunctionContext<'b>,
+    ) -> Result<(), CodegenError> {
+        let expr = self.lower_expression(*expr, context)?;
+        context.emit_void(Opcode::Emit, &[expr][..]);
+        Ok(())
+    }
     fn emit_while_statement<'b>(
         &mut self,
         condition: &Spanned<PoolId<slynx_hir::HirExpression>>,
@@ -110,6 +120,10 @@ impl<'a> LoweringState<'a> {
     ) -> Result<Option<Value>, CodegenError> {
         let stmt = &self.hir[statement.data];
         match &stmt {
+            HirStatement::Emit { expr } => {
+                self.emit_instruction_emit(expr, context)?;
+                Ok(None)
+            }
             HirStatement::While { condition, body } => {
                 self.emit_while_statement(condition, body, context)?;
                 Ok(None)
