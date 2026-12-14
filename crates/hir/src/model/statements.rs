@@ -93,6 +93,10 @@ use crate::{VariableId, model::HirExpression};
 #[derive(Debug, PartialEq, Eq, Clone)]
 
 pub enum HirStatement {
+    ///An 'emit' instruction used to simply emit an event to the parent
+    Emit {
+        expr: Spanned<PoolId<HirExpression>>,
+    },
     /// Assignment statement.
     ///
     /// Assigns a value to a mutable variable.

@@ -31,6 +31,17 @@ impl ExpressionBuilder {
     ) -> Result<(HirStatement, Span)> {
         let stmt = queue.get_statement(statement.data);
         let data = match stmt {
+            ASTStatement::Emit(expr) => {
+                let expr = self.build_expression(
+                    queue,
+                    ExpressionDescriptor {
+                        target: *expr,
+                        expected: None,
+                        context,
+                    },
+                )?;
+                HirStatement::Emit { expr }
+            }
             ASTStatement::Expression(e) => {
                 let expr = self.build_expression(
                     queue,

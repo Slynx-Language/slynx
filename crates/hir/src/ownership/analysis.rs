@@ -103,6 +103,9 @@ impl OwnershipAnalysis {
             HirStatement::Expression { expr } => {
                 self.analyze_expression(file, hir, expr, state);
             }
+            HirStatement::Emit { expr } => {
+                self.analyze_expression(file, hir, expr, state);
+            }
             HirStatement::Return { expr } => {
                 if let Some(expr) = expr {
                     self.analyze_expression(file, hir, expr, state);
