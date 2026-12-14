@@ -207,8 +207,14 @@ impl Parser<'_> {
         visibility: VisibilityModifier,
     ) -> Result<ComponentDeclaration> {
         let (name, generics) = self.parse_generic_name()?;
-        let emits_type = matches!(&self.peek()?.kind, TokenKind::Identifier(s) if s == "emits")
-            .then_some(self.parse_type(&generics)?);
+        let emits_type = if let TokenKind::Identifier(ref s) = self.peek()?.kind
+            && s == "emits"
+        {
+            self.eat()?;
+            Some(self.parse_type(&generics)?)
+        } else {
+            None
+        };
         let interface_implementations = self.parse_interface_implementations(&generics)?;
         let clauses = self.parse_clauses(&generics)?;
 
