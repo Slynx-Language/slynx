@@ -1,6 +1,6 @@
 # Grammar of the Slynx language
 
-## This document specifies the grammar of the Slynx language as implemented by the parser on the `main` branch, using EBNF as the meta-syntax. It reflects what the lexer and parser can actually consume today.
+## This document specifies the grammar of the Slynx language as implemented by the parser on the `main` branch, using EBNF as the meta-syntax. It reflects what the lexer and parser can actually consume today
 
 ## Utilities
 
@@ -36,7 +36,7 @@ Both are skipped by the lexer.
 ```
 
 - `_` may appear as a digit separator inside numeric literals, only between two digits.
-- Integer literals parse as `i32`, float literals as `f32`.
+- Integer literals are stored as `i64` and typed by context (default `sint32`), float literals as `f32`.
 
 ### String Literals
 

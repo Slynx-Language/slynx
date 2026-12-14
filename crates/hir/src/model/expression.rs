@@ -337,8 +337,8 @@ pub enum HirExpressionKind {
     /// let y = -10;
     /// ```
     ///
-    /// The integer type is 32-bit signed (`int`).
-    Int(i32),
+    /// The value is stored as a 64-bit signed integer. Its type is inferred from the surrounding context and defaults to `sint32`
+    Int(i64),
 
     /// A string literal expression.
     ///

@@ -32,7 +32,7 @@ pub enum RangeType {
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
 pub enum ASTExpression {
-    IntLiteral(i32),
+    IntLiteral(i64),
     StringLiteral(SymbolPointer),
     FloatLiteral(OrderedFloat<f32>),
     Identifier(SymbolPointer),

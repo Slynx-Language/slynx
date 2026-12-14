@@ -20,7 +20,7 @@ impl<'a> SlynxHir<'a> {
     }
 
     /// Creates an int expression that must be inferred, owned by `owner`.
-    pub(crate) fn create_int_expression(&self, owner: FileId, i: i32, ty: TermId) -> HirExpression {
+    pub(crate) fn create_int_expression(&self, owner: FileId, i: i64, ty: TermId) -> HirExpression {
         HirExpression {
             kind: HirExpressionKind::Int(i),
             ty: Owned::new(owner, ty),

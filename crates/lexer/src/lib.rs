@@ -39,7 +39,17 @@ impl Lexer {
         for i in 0..raw.len() {
             let (Ok(result), range) = &raw[i] else {
                 let range = &raw[i].1;
-                let c = source[range.clone()].chars().next().unwrap_or('?');
+                let slice = &source[range.clone()];
+                // A valid number that does not fit the token's integer storage is
+                // still a number error, not an unrecognized character.
+                if slice.starts_with(|c: char| c.is_ascii_digit()) {
+                    return Err(LexerError::MalformedNumber {
+                        number: slice.to_string(),
+                        init: range.start,
+                        end: range.end,
+                    });
+                }
+                let c = slice.chars().next().unwrap_or('?');
                 return Err(LexerError::UnrecognizedChar {
                     char: c,
                     index: range.start,
@@ -213,6 +223,52 @@ mod tests {
             assert!(
                 matches!(kinds[0], TokenKind::Int(value) if value == expected),
                 "expected Int({expected}) for {source}, got {kinds:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn lexes_integers_wider_than_i32() {
+        for (source, expected) in [
+            ("0xFFFFFFFF", 0xFFFF_FFFF),
+            ("0b11111111111111111111111111111111", 0xFFFF_FFFF),
+            ("0o37777777777", 0xFFFF_FFFF),
+            ("0x7FFF_FFFF_FFFF_FFFF", i64::MAX),
+            ("4294967295", 0xFFFF_FFFF),
+            ("9223372036854775807", i64::MAX),
+        ] {
+            let tokens = Lexer::tokenize(source).expect("integers wider than i32 should still lex");
+            let kinds = tokens
+                .stream
+                .into_iter()
+                .map(|token| token.kind)
+                .collect::<Vec<_>>();
+
+            assert_eq!(
+                kinds.len(),
+                1,
+                "expected one token for {source}, got {kinds:?}"
+            );
+            assert!(
+                matches!(kinds[0], TokenKind::Int(value) if value == expected),
+                "expected Int({expected}) for {source}, got {kinds:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_integers_outside_the_literal_storage_as_malformed() {
+        for source in ["0x8000000000000000", "9223372036854775808"] {
+            let err = Lexer::tokenize(source)
+                .expect_err("integers wider than i64 should be rejected as malformed");
+
+            assert!(
+                matches!(
+                    &err,
+                    LexerError::MalformedNumber { number, init, end }
+                        if number == source && *init == 0 && *end == source.len()
+                ),
+                "expected a malformed number covering {source}, got {err:?}"
             );
         }
     }

@@ -146,13 +146,13 @@ impl Parser<'_> {
         flags: ParserFlags,
     ) -> Result<Spanned<DedupPoolId<ASTExpression>>> {
         match &self.peek()?.kind {
-            TokenKind::Int(index) if *index >= 0 => {
-                let index = *index;
+            TokenKind::Int(index) if *index >= 0 && *index <= u8::MAX as i64 => {
+                let index = *index as u8;
                 let current = self.eat()?;
                 let span = prefix.span.merge_with(current.span);
                 let id = self.intern_expression(ASTExpression::TupleAccess {
                     tuple: prefix,
-                    index: index as u8,
+                    index,
                 });
                 Ok(Spanned::new(id, span))
             }
